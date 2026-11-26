@@ -24,7 +24,7 @@ import {
 } from '../src/fuzzy/cendolFIS.js';
 
 const strengths = (trace) => Object.fromEntries(trace.rules.map((r) => [r.id, r.strength]));
-// The original cases have no condiment request: condimentMatch = 50, where R24/R25 can't fire.
+// The original cases have no condiment request: condimentMatch = null (not applicable).
 const ev = (inputs) => evaluateSatisfaction({ condimentMatch: NO_CONDIMENT_REQUEST, ...inputs });
 const firedRules = (trace) => trace.rules.filter((r) => r.strength > 0).map((r) => r.id);
 
@@ -294,24 +294,50 @@ describe('full inference – hand-checked cases', () => {
     expect(t.output).toBeCloseTo(50, 10);
   });
 
-  it('no condiment request (50) fires neither R24 nor R25', () => {
+  it('no condiment request (null = not applicable) fires none of R24–R26', () => {
     const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: NO_CONDIMENT_REQUEST });
-    expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 1, full: 0 });
+    expect(t.crisp.condimentMatch).toBeNull();
+    expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 0, full: 0 });
     expect(strengths(t).R24).toBe(0);
     expect(strengths(t).R25).toBe(0);
+    expect(strengths(t).R26).toBe(0);
     expect(t.output).toBeCloseTo(2583.5 / 30.5, 6); // unchanged from case 1
+  });
+
+  it('R26: half the requested condiments -> neutral, blended with the happy case', () => {
+    const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 50 });
+    expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 1, full: 0 });
+    expect(firedRules(t)).toEqual(['R2', 'R5', 'R26']);
+    // Aggregated set = max(neutral, happy) at full strength: brute-force centroid
+    let num = 0;
+    let den = 0;
+    for (let x = 0; x <= 100; x++) {
+      const mu = Math.max(triangle(x, [30, 50, 70]), trapezoid(x, [60, 80, 100, 100]));
+      num += x * mu;
+      den += mu;
+    }
+    expect(t.output).toBeCloseTo(num / den, 10);
+    // sits between "forgot them all" (R25, 50) and "all added" (R24, 84.7)
+    expect(t.output).toBeGreaterThan(50);
+    expect(t.output).toBeLessThan(84.7);
   });
 
   it('R24 lifts a good bowl but only fires when the request is fully met', () => {
     const base = { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 }; // neutral 50 (case 3)
     const half = ev({ ...base, condimentMatch: 50 }); // partial = 1, full = 0
     expect(half.rules.find((r) => r.id === 'R24').strength).toBe(0);
+    expect(half.rules.find((r) => r.id === 'R26').strength).toBe(1); // neutral, so still 50
     expect(half.output).toBeCloseTo(50, 10);
     const missing = ev({ ...base, condimentMatch: 0 }); // none = 1 -> R25 pulls it down
     expect(missing.output).toBeLessThan(50);
     const most = ev({ ...base, condimentMatch: 70 }); // full = 0.5
     expect(most.rules.find((r) => r.id === 'R24').strength).toBeCloseTo(0.5);
     expect(most.output).toBeGreaterThan(50);
+  });
+
+  it('only inputs marked optional may be null (not applicable)', () => {
+    expect(cendolConfig.inputs.condimentMatch.optional).toBe(true);
+    expect(() => ev({ waitTime: null, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 })).toThrow(/waitTime/);
   });
 
   it('clamps crisp inputs to their universes', () => {
@@ -321,10 +347,10 @@ describe('full inference – hand-checked cases', () => {
 });
 
 describe('config and helpers', () => {
-  it('cendol config is valid and has 25 uniquely numbered rules', () => {
+  it('cendol config is valid and has 26 uniquely numbered rules', () => {
     expect(() => validateFIS(cendolConfig)).not.toThrow();
     expect(cendolConfig.rules.length).toBeGreaterThanOrEqual(20);
-    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 25 }, (_, i) => `R${i + 1}`));
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 26 }, (_, i) => `R${i + 1}`));
     expect(ruleToString(cendolConfig.rules[3])).toBe(
       'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
     );
@@ -335,7 +361,7 @@ describe('config and helpers', () => {
     expect(() => validateFIS(bad)).toThrow(/no term "eternal"/);
   });
   it('condimentMatch scores requested condiments that were added', () => {
-    expect(condimentMatch([], [])).toBe(NO_CONDIMENT_REQUEST); // nothing requested -> 50
+    expect(condimentMatch([], [])).toBeNull(); // nothing requested -> not applicable
     expect(condimentMatch([], ['durian'])).toBe(NO_CONDIMENT_REQUEST);
     expect(condimentMatch(['durian', 'sagu'], [])).toBe(0); // forgot them all -> R25
     expect(condimentMatch(['durian'], ['durian'])).toBe(100);

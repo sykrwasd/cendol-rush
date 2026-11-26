@@ -239,7 +239,7 @@ export class Game {
     this.customers.dismiss(c, kind);
     this.bubbles.remove(c);
     this.bubbles.reaction(c, kind, satisfaction, tip);
-    sfx[kind]();
+    sfx.say(kind); // cute chirp + "Terima kasih!" / "Okay lah." / "Lambatnya!"
     setTimeout(() => sfx.cash(), 350);
 
     this.stopPouring();
@@ -327,6 +327,7 @@ export class Game {
     this.phase = 'ended';
     this.stopPouring();
     sfx.end();
+    setTimeout(() => sfx.say('end'), 900);
     this.onEnd?.({
       money: this.money,
       tips: this.tips,

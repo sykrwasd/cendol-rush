@@ -94,7 +94,7 @@ export class FuzzyPanel {
       const d = trace.fuzzified[name];
       const cw = this.inputCanvases[name].parentElement.clientWidth - 18;
       drawInputChart(this.inputCanvases[name], v, x, d, cw > 200 ? cw : 340, 170);
-      this.inputCaptions[name].textContent = `= ${fmt(x, 1)} ${v.unit}`;
+      this.inputCaptions[name].textContent = x === null ? '= n/a (not applicable, μ = 0 for every term)' : `= ${fmt(x, 1)} ${v.unit}`;
     }
 
     // 2. Rules

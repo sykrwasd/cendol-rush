@@ -228,6 +228,8 @@ kbd {
 .sb-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 8px 22px; margin: 14px 0 10px; }
 .sb-row { display: grid; grid-template-columns: 200px 1fr 110px; gap: 10px; align-items: center; background: #fffaf0; padding: 8px 12px; border-radius: 10px; font-size: 14px; }
 .sb-name { font-weight: bold; }
+.sb-na { display: flex; gap: 5px; align-items: center; font-weight: normal; font-size: 12px; margin-top: 3px; cursor: pointer; }
+.sb-row input:disabled { opacity: .4; }
 .sb-name code { font-weight: normal; font-size: 11px; color: #8a7660; display: block; }
 .sb-row input[type=range] { width: 100%; accent-color: var(--pandan); }
 .sb-val input { width: 64px; font: bold 14px var(--font); padding: 3px 4px; border: 2px solid var(--santan-dark); border-radius: 6px; }

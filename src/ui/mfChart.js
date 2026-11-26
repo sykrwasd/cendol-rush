@@ -122,7 +122,7 @@ export function drawInputChart(canvas, variable, crisp, degrees, cssW = 340, css
   terms.forEach((t, i) => plotMF(ctx, variable.terms[t], variable.range, sx, sy, colorFor(t, i), { fill: true }));
   legend(ctx, terms, cssW, Object.fromEntries(terms.map((t) => [t, `μ=${degrees[t].toFixed(2)}`])));
 
-  if (crisp !== undefined) {
+  if (crisp !== undefined && crisp !== null) {
     const x = sx(crisp);
     ctx.strokeStyle = '#2b1a0e';
     ctx.lineWidth = 1.5;

@@ -23,9 +23,12 @@ const bubbles = new OrderBubbles($('bubbles'), world.camera, (c) => game.select(
 const customers = new CustomerManager(world.scene, {
   onArriveAtCounter: (c) => {
     bubbles.add(c);
-    sfx.arrive();
+    sfx.say('arrive', { interrupt: false }); // "Satu cendol!"
   },
-  onWalkAway: (c) => bubbles.walkAway(c),
+  onWalkAway: (c) => {
+    bubbles.walkAway(c);
+    sfx.say('walkaway', { interrupt: false });
+  },
 });
 
 // ---------- screens ----------
@@ -53,6 +56,7 @@ const syncAutoPanel = (v) => {
 };
 $('opt-autopanel').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 $('opt-autopanel-2').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
+$('opt-voices').addEventListener('change', (e) => sfx.setVoices(e.target.checked));
 
 let paused = false;
 let mode = 'menu'; // menu | sandbox | playing | ended
@@ -60,6 +64,7 @@ let mode = 'menu'; // menu | sandbox | playing | ended
 function setPaused(p, screen = 'pause') {
   paused = p;
   if (p) {
+    if (screen === 'pause') sfx.hush(); // let "Terima kasih!" finish under the fuzzy panel
     input.releaseAll();
     game.stopPouring();
     showScreen(screen);
@@ -83,7 +88,7 @@ function openFuzzy() {
           `poured gula ${r.poured.gula.toFixed(1)} ml / santan ${r.poured.santan.toFixed(1)} ml · ` +
           `condiments asked ${r.order.condiments.join(', ') || 'none'} / added ${r.added.join(', ') || 'none'} · ` +
           `waitTime ${i.waitTime.toFixed(1)} s · gulaAccuracy ${i.gulaAccuracy.toFixed(1)} % · ` +
-          `santanAccuracy ${i.santanAccuracy.toFixed(1)} % · iceTemp ${i.iceTemp.toFixed(2)} °C · condimentMatch ${i.condimentMatch.toFixed(0)} %`,
+          `santanAccuracy ${i.santanAccuracy.toFixed(1)} % · iceTemp ${i.iceTemp.toFixed(2)} °C · condimentMatch ${i.condimentMatch === null ? 'n/a (no request)' : i.condimentMatch.toFixed(0) + ' %'}`,
       ),
     );
   }

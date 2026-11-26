@@ -5,13 +5,14 @@
 import { FuzzyPanel } from './fuzzyPanel.js';
 
 const PRESETS = [
-  { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 50 } },
-  { name: 'Test 2 · clearly angry', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 50 } },
+  { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: null } },
+  { name: 'Test 2 · clearly angry', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: null } },
   { name: 'Angry bowl + condiments right (R24)', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 100 } },
   { name: 'Perfect bowl, condiments forgotten (R25)', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 0 } },
-  { name: 'Partial · neutral', v: { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5, condimentMatch: 50 } },
-  { name: 'Fast but melted', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9, condimentMatch: 50 } },
-  { name: 'Okay wait · cool ice', v: { waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5, condimentMatch: 50 } },
+  { name: 'Perfect bowl, half the condiments (R26)', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 50 } },
+  { name: 'Partial · neutral', v: { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5, condimentMatch: null } },
+  { name: 'Fast but melted', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9, condimentMatch: null } },
+  { name: 'Okay wait · cool ice', v: { waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5, condimentMatch: null } },
 ];
 
 export class Sandbox {
@@ -37,22 +38,32 @@ export class Sandbox {
 
     const controls = root.querySelector('.sb-controls');
     this.inputs = {};
+    this.lastNumber = {}; // remembers an optional input's value while it is "n/a"
     for (const [name, v] of Object.entries(config.inputs)) {
       const step = v.range[1] - v.range[0] > 50 ? 1 : 0.1;
-      const row = document.createElement('label');
+      const row = document.createElement('div');
       row.className = 'sb-row';
       row.innerHTML = `
-        <span class="sb-name">${v.label} <code>${name}</code></span>
+        <span class="sb-name">${v.label} <code>${name}</code>
+          ${v.optional ? '<label class="sb-na"><input type="checkbox"> not applicable (no request)</label>' : ''}</span>
         <input type="range" min="${v.range[0]}" max="${v.range[1]}" step="${step}">
         <span class="sb-val"><input type="number" min="${v.range[0]}" max="${v.range[1]}" step="${step}"> ${v.unit}</span>`;
-      const [range, num] = row.querySelectorAll('input');
+      const na = row.querySelector('.sb-na input');
+      const range = row.querySelector('input[type=range]');
+      const num = row.querySelector('input[type=number]');
+      this.lastNumber[name] = (v.range[0] + v.range[1]) / 2;
       const set = (val) => {
         this.values[name] = Math.min(v.range[1], Math.max(v.range[0], Number(val) || 0));
+        this.lastNumber[name] = this.values[name];
         this.refresh();
       };
       range.addEventListener('input', () => set(range.value));
       num.addEventListener('change', () => set(num.value));
-      this.inputs[name] = { range, num };
+      na?.addEventListener('change', () => {
+        this.values[name] = na.checked ? null : this.lastNumber[name];
+        this.refresh();
+      });
+      this.inputs[name] = { range, num, na };
       controls.appendChild(row);
     }
 
@@ -73,15 +84,19 @@ export class Sandbox {
   }
 
   refresh() {
-    for (const [name, { range, num }] of Object.entries(this.inputs)) {
-      range.value = this.values[name];
-      num.value = this.values[name];
+    for (const [name, { range, num, na }] of Object.entries(this.inputs)) {
+      const off = this.values[name] === null;
+      if (!off) this.lastNumber[name] = this.values[name];
+      range.value = off ? this.lastNumber[name] : this.values[name];
+      num.value = off ? '' : this.values[name];
+      range.disabled = num.disabled = off;
+      if (na) na.checked = off;
     }
     const trace = this.evaluate(this.values);
     const v = this.values;
     this.panel.update(
       trace,
-      `Sandbox · waitTime=${v.waitTime}s, gulaAccuracy=${v.gulaAccuracy}%, santanAccuracy=${v.santanAccuracy}%, iceTemp=${v.iceTemp}°C, condimentMatch=${v.condimentMatch}%`,
+      `Sandbox · waitTime=${v.waitTime}s, gulaAccuracy=${v.gulaAccuracy}%, santanAccuracy=${v.santanAccuracy}%, iceTemp=${v.iceTemp}°C, condimentMatch=${v.condimentMatch === null ? 'n/a (no request)' : v.condimentMatch + '%'}`,
     );
   }
 

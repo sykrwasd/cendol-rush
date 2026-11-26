@@ -161,6 +161,7 @@
         0,
         100
       ],
+      "optional": true,
       "terms": {
         "none": {
           "type": "trapezoid",
@@ -705,6 +706,20 @@
       "consequent": {
         "variable": "satisfaction",
         "term": "angry"
+      }
+    },
+    {
+      "id": "R26",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "partial"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
       }
     }
   ]

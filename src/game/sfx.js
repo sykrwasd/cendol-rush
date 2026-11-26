@@ -52,13 +52,82 @@ function noise(dur, filterFreq, vol = 0.12) {
   return { src, g };
 }
 
+// ---------------------------------------------------------------------------
+// Cute customer voices: a little chirpy "babble" plus a spoken Malay line using the
+// browser's built-in speech synthesis (high pitch = cute). No audio files needed.
+// ---------------------------------------------------------------------------
+
+const LINES = {
+  arrive: ['Satu cendol!', 'Cendol satu, ya!', 'Hai! Nak cendol!', 'Satu, tak nak lambat ya!'],
+  happy: ['Terima kasih!', 'Sedapnya!', 'Best gila! Terima kasih!', 'Wah, sedap!', 'Terima kasih banyak!'],
+  neutral: ['Okay lah.', 'Boleh lah.', 'Hmm, terima kasih.', 'Bolehlah, okay.'],
+  angry: ['Lambatnya!', 'Tak sedap lah!', 'Hmph!', 'Alamak, cair dah!'],
+  walkaway: ['Panjangnya beratur!', 'Tak apa lah, lain kali.'],
+  end: ['Tutup kedai! Terima kasih semua!'],
+};
+// babble pitch contour per mood: [start Hz, step Hz] for each syllable
+const BABBLE = { arrive: [700, 60], happy: [760, 90], neutral: [560, 0], angry: [420, -45], walkaway: [480, -30], end: [700, 70] };
+
+let voice = null;
+let voicesLoaded = false;
+function pickVoice() {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  const vs = synth.getVoices();
+  if (!vs.length) return;
+  voicesLoaded = true;
+  // Malay first, then Indonesian (pronounces Malay well), else the default voice.
+  voice = vs.find((v) => /^ms/i.test(v.lang)) || vs.find((v) => /^id/i.test(v.lang)) || null;
+}
+if (typeof window !== 'undefined' && window.speechSynthesis) {
+  pickVoice();
+  window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+
+function babble(mood) {
+  const [f0, df] = BABBLE[mood] ?? BABBLE.neutral;
+  const n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const f = f0 + df * i + (Math.random() - 0.5) * 80;
+    tone(f, 0.055, 'triangle', 0.07, i * 0.075, f * 0.25);
+  }
+}
+
+let voicesOn = true;
+
+function say(mood, { interrupt = true } = {}) {
+  if (muted) return;
+  babble(mood);
+  const synth = window.speechSynthesis;
+  if (!synth || !voicesOn) return;
+  if (!voicesLoaded) pickVoice();
+  if (synth.speaking && !interrupt) return; // don't talk over a more important line
+  if (interrupt) synth.cancel();
+  const lines = LINES[mood] ?? LINES.neutral;
+  const u = new SpeechSynthesisUtterance(lines[Math.floor(Math.random() * lines.length)]);
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang ?? 'ms-MY';
+  u.pitch = mood === 'angry' ? 1.4 : 1.9; // high and squeaky = cute
+  u.rate = mood === 'angry' ? 1.25 : 1.1;
+  u.volume = 0.9;
+  setTimeout(() => synth.speak(u), 250); // after the babble
+}
+
 export const sfx = {
   unlock: () => ac(),
   toggleMute: () => {
     muted = !muted;
     sfx.pour(false);
+    if (muted) window.speechSynthesis?.cancel();
     return muted;
   },
+  /** Customer voice line for a mood: arrive | happy | neutral | angry | walkaway | end */
+  say,
+  setVoices: (on) => {
+    voicesOn = on;
+    if (!on) window.speechSynthesis?.cancel();
+  },
+  hush: () => window.speechSynthesis?.cancel(),
   click: () => tone(660, 0.06, 'triangle', 0.08),
   error: () => tone(180, 0.15, 'square', 0.05),
   shave: () => noise(1.1, 3500, 0.1),

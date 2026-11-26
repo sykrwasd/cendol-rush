@@ -228,6 +228,10 @@ export function centroid(xs, ys) {
  *
  * If no rule fires, the output universe midpoint is returned and
  * `fired === false` so the caller can show that the rule base had no opinion.
+ *
+ * An input marked `optional: true` in the config may be given as `null`, meaning
+ * "not applicable". Its membership is then 0 in every term, so any AND rule that
+ * needs it cannot fire (min with 0) and it adds nothing to an OR (max with 0).
  */
 export function infer(fis, crispInputs) {
   const step = fis.resolution ?? 1;
@@ -236,16 +240,23 @@ export function infer(fis, crispInputs) {
   const crisp = {};
   for (const [name, v] of Object.entries(fis.inputs)) {
     const raw = crispInputs[name];
+    if (raw === null && v.optional) {
+      crisp[name] = null;
+      continue;
+    }
     if (typeof raw !== 'number' || Number.isNaN(raw)) {
       throw new Error(`Missing numeric crisp input "${name}"`);
     }
     crisp[name] = clamp(raw, v.range[0], v.range[1]);
   }
 
-  // 1. Fuzzification
+  // 1. Fuzzification (a not-applicable input belongs to no term)
   const fuzzified = {};
   for (const [name, v] of Object.entries(fis.inputs)) {
-    fuzzified[name] = fuzzify(v, crisp[name]);
+    fuzzified[name] =
+      crisp[name] === null
+        ? Object.fromEntries(Object.keys(v.terms).map((t) => [t, 0]))
+        : fuzzify(v, crisp[name]);
   }
 
   // 2. Rule evaluation

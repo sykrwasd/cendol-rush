@@ -69,12 +69,13 @@ export const cendolConfig = {
       },
     },
     // How much of the customer's requested condiments (durian, sagu, pulut) was added.
-    // 0 = requested but none added, 100 = all added. Nothing requested = 50, where
-    // none and full are both 0, so neither R24 nor R25 fires.
+    // 0 = requested but none added, 100 = all added. Nothing requested = null
+    // ("not applicable"): every term is 0, so R24–R26 cannot fire.
     condimentMatch: {
       label: 'Condiments added on request',
       unit: '%',
       range: [0, 100],
+      optional: true,
       terms: {
         none: trap(0, 0, 20, 40),
         partial: tri(20, 50, 80),
@@ -128,6 +129,7 @@ export const cendolConfig = {
     // Condiments (durian, sagu, pulut)
     rule('R24', 'AND', [['condimentMatch', 'full']], 'happy'),
     rule('R25', 'AND', [['condimentMatch', 'none']], 'angry'),
+    rule('R26', 'AND', [['condimentMatch', 'partial']], 'neutral'),
   ],
 };
 
@@ -167,12 +169,12 @@ export const CONDIMENTS = ['durian', 'sagu', 'pulut'];
 /**
  * condimentMatch = 100 × (requested ones added − unrequested ones added) / number requested,
  * clamped to 0..100.
- * e.g. asked for durian + sagu: added nothing -> 0 % (R25 angry); durian only -> 50 %;
- *      both -> 100 % (R24 happy); both plus pulut -> 50 %.
- * Nothing requested -> NO_CONDIMENT_REQUEST (50), the point where neither the `none`
- * nor the `full` term applies, so the condiment rules stay out of it.
+ * e.g. asked for durian + sagu: added nothing -> 0 % (R25 angry); durian only -> 50 %
+ *      (R26 neutral); both -> 100 % (R24 happy); both plus pulut -> 50 % (R26 neutral).
+ * Nothing requested -> NO_CONDIMENT_REQUEST (null = not applicable), so the condiment
+ * rules stay out of it.
  */
-export const NO_CONDIMENT_REQUEST = 50;
+export const NO_CONDIMENT_REQUEST = null;
 
 export function condimentMatch(requested, added) {
   if (!requested.length) return NO_CONDIMENT_REQUEST;
