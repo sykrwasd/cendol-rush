@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Cendol Rush – video slides</title>
+<!-- One slide is shown at a time: slides.html?s=<id>. Rendered at 1280×720 CSS px. -->
+<style>
+  :root { --pandan: #4e8f3a; --pandan-dark: #2f5f24; --pandan-light: #dcecd0; --gula: #6b3a1e; --gula-light: #a8683a;
+          --santan: #f7efd9; --santan-dark: #e9dcb8; --ink: #3b2a1c; --chilli: #c2412d; --amber: #d99a1e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; color: var(--ink); }
+  section { display: none; width: 1280px; height: 720px; padding: 56px 72px; background: var(--santan);
+            background-image: radial-gradient(circle at 100% 0%, #f3dfae 0, transparent 40%), radial-gradient(circle at 0% 100%, #e3efd6 0, transparent 45%); position: relative; }
+  section.on { display: block; }
+  .kicker { font-size: 18px; font-weight: bold; color: var(--pandan); letter-spacing: 2px; text-transform: uppercase; }
+  h1 { font-size: 52px; margin: 6px 0 22px; color: var(--gula); line-height: 1.1; }
+  h2 { font-size: 24px; margin: 0 0 10px; color: var(--gula); }
+  p, li { font-size: 23px; line-height: 1.45; }
+  ul { margin: 0; padding-left: 26px; }
+  li { margin: 6px 0; }
+  b { color: var(--gula); }
+  .grid { display: grid; gap: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .card { background: #fffdf6; border-radius: 18px; padding: 20px 24px; box-shadow: 0 5px 0 var(--santan-dark); border: 3px solid #fff; }
+  .card .ico { font-size: 40px; }
+  .card p, .card li { font-size: 20px; }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 26px; display: flex; justify-content: space-between; font-size: 15px; color: #8a7660; }
+  .badge { display: inline-block; background: var(--pandan); color: #fff; border-radius: 999px; padding: 3px 14px; font-size: 16px; font-weight: bold; }
+  .note { font-size: 15px; color: #8a7660; }
+
+  /* title */
+  #title, #thanks { display: none; text-align: center; padding-top: 120px; background: linear-gradient(160deg, #fbe3b4, #f7efd9 50%, #dcecd0); }
+  #title.on, #thanks.on { display: block; }
+  #title .logo, #thanks .logo { font-size: 110px; }
+  #title h1, #thanks h1 { font-size: 84px; margin: 4px 0 10px; text-shadow: 0 4px 0 #f0d9a8; }
+  #title p, #thanks p { font-size: 28px; }
+
+  /* pipeline */
+  .pipe { display: flex; align-items: stretch; gap: 14px; margin-top: 10px; }
+  .pipe .step { flex: 1; background: #fffdf6; border-radius: 16px; padding: 16px; border-top: 8px solid var(--pandan); box-shadow: 0 4px 0 var(--santan-dark); }
+  .pipe .step h2 { font-size: 22px; }
+  .pipe .step p { font-size: 18px; margin: 0; }
+  .pipe .arrow { align-self: center; font-size: 34px; color: var(--gula-light); }
+  .formula { margin-top: 26px; font-size: 26px; text-align: center; background: #fff; border-radius: 14px; padding: 14px; border: 2px dashed var(--gula-light); }
+
+  /* swot */
+  .swot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .swot .card { border-top: 10px solid var(--c); }
+  .swot h2 { color: var(--c); }
+  .swot li { font-size: 19px; margin: 3px 0; }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 8px; }
+  .road .card { border-top: 10px solid var(--c); }
+  .road .when { font-size: 15px; font-weight: bold; color: var(--c); text-transform: uppercase; letter-spacing: 1px; }
+  .road li { font-size: 18px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 20px; }
+  td, th { padding: 10px 14px; border-bottom: 2px solid var(--santan-dark); text-align: left; }
+  th { background: var(--pandan); color: #fff; }
+</style>
+</head>
+<body>
+
+<section id="title">
+  <div class="logo">🍧</div>
+  <h1>Cendol Rush</h1>
+  <p>A 3D cendol-stall game where a <b>Mamdani fuzzy inference system</b><br>decides how satisfied every customer is</p>
+  <p class="note" style="margin-top:40px">Fuzzy Logic Systems · Project video · Part A: App demonstration · Part B: Market &amp; value</p>
+</section>
+
+<section id="summary">
+  <div class="kicker">Part A · How the final output is produced</div>
+  <h1>From crisp inputs to one satisfaction score</h1>
+  <div class="pipe">
+    <div class="step"><h2>1 · Fuzzify</h2><p>5 crisp inputs → degree of membership μ in 3 terms each (triangle / trapezoid MFs)</p></div>
+    <div class="arrow">➜</div>
+    <div class="step"><h2>2 · Evaluate rules</h2><p>31 IF–THEN rules · AND = min · OR = max → firing strength</p></div>
+    <div class="arrow">➜</div>
+    <div class="step"><h2>3 · Implicate &amp; aggregate</h2><p>clip each output set at its strength (min), combine with max</p></div>
+    <div class="arrow">➜</div>
+    <div class="step"><h2>4 · Defuzzify</h2><p>centroid of the combined shape, sampled every 1 unit</p></div>
+  </div>
+  <div class="formula">satisfaction = Σ x·μ(x) / Σ μ(x) &nbsp;·&nbsp; e.g. 2583.5 / 30.5 = <b>84.7 (happy)</b> &nbsp;·&nbsp; 466.5 / 30.5 = <b>15.3 (angry)</b></div>
+  <p style="text-align:center;margin-top:18px"><span class="badge">45 automated tests pass</span> &nbsp; <span class="badge">every input combination is covered by a rule</span></p>
+</section>
+
+<section id="market">
+  <div class="kicker">Part B</div>
+  <h1>Market &amp; value</h1>
+  <div class="grid g3" style="margin-top:30px">
+    <div class="card"><div class="ico">👥</div><h2>Who it's for</h2><p>Hawkers, F&amp;B trainers, students</p></div>
+    <div class="card"><div class="ico">🧠</div><h2>Why fuzzy logic</h2><p>Satisfaction is vague, not yes/no</p></div>
+    <div class="card"><div class="ico">🚀</div><h2>Where it goes</h2><p>From class project to a training &amp; insight product</p></div>
+  </div>
+</section>
+
+<section id="users">
+  <div class="kicker">Part B · Target users</div>
+  <h1>Who would use it?</h1>
+  <div class="grid g3">
+    <div class="card"><div class="ico">🍧</div><h2>Hawkers &amp; small F&amp;B</h2><ul><li>Dessert stalls, cafés, kiosks</li><li>Want to know what really drives customer satisfaction</li></ul></div>
+    <div class="card"><div class="ico">👩‍🍳</div><h2>F&amp;B trainers</h2><ul><li>Culinary schools, franchise training teams</li><li>Need a safe way to train new staff on speed vs quality</li></ul></div>
+    <div class="card"><div class="ico">🎓</div><h2>Educators &amp; students</h2><ul><li>Fuzzy logic &amp; AI courses</li><li>See every step of a fuzzy system, live</li></ul></div>
+  </div>
+</section>
+
+<section id="problem">
+  <div class="kicker">Part B · Problem solved using fuzzy logic</div>
+  <h1>Customer satisfaction is <i>vague</i></h1>
+  <div class="grid g2">
+    <div class="card"><h2>😕 The problem</h2><ul><li>Customers say "a bit slow", "slightly too sweet", "quite melted": not numbers</li><li>Crisp rules (e.g. wait &gt; 60 s = bad) jump suddenly and feel unfair</li><li>Owners rarely have enough data to train an ML model</li></ul></div>
+    <div class="card"><h2>✅ Fuzzy logic answer</h2><ul><li>Linguistic terms (short / okay / long) with gradual membership</li><li>Expert IF–THEN rules: no training data needed</li><li>Every score is explainable rule by rule</li><li>Several factors traded off smoothly: speed, accuracy, ice, toppings</li></ul></div>
+  </div>
+</section>
+
+<section id="value">
+  <div class="kicker">Part B · Value &amp; benefit</div>
+  <h1>What users get</h1>
+  <div class="grid g2">
+    <div class="card"><div class="ico">🔍</div><h2>Explainable score</h2><p>See exactly which rules made a customer happy or angry</p></div>
+    <div class="card"><div class="ico">⚖️</div><h2>Speed vs quality insight</h2><p>Learn how waiting time and melting ice cost satisfaction</p></div>
+    <div class="card"><div class="ico">🎮</div><h2>Fun, risk-free training</h2><p>New staff practise without wasting real ingredients or upsetting customers</p></div>
+    <div class="card"><div class="ico">🌐</div><h2>Runs in any browser</h2><p>No install, works on a laptop or tablet at the stall</p></div>
+  </div>
+</section>
+
+<section id="revenue">
+  <div class="kicker">Part B · Revenue &amp; usage model</div>
+  <h1>Freemium + licences</h1>
+  <table>
+    <tr><th>Plan</th><th>For</th><th>What's included</th><th>Proposed price</th></tr>
+    <tr><td><b>Free</b></td><td>Students, players</td><td>Game + Fuzzy Logic Sandbox</td><td>RM 0</td></tr>
+    <tr><td><b>Pro</b></td><td>Stalls &amp; outlets</td><td>Own menu &amp; rules, staff training dashboard, reports</td><td>RM 29 / outlet / month</td></tr>
+    <tr><td><b>Institution</b></td><td>Culinary schools, universities</td><td>Class accounts, rule editor, assessment mode</td><td>RM 1,500 / year</td></tr>
+  </table>
+  <p class="note" style="margin-top:18px">Prices are proposals for discussion, not market-tested. Later: paid integration with QR-ordering / POS systems.</p>
+</section>
+
+<section id="swot">
+  <div class="kicker">Part B · SWOT</div>
+  <h1 style="margin-bottom:14px">SWOT analysis</h1>
+  <div class="swot">
+    <div class="card" style="--c:#3f8f3a"><h2>Strengths</h2><ul><li>Explainable, rule-by-rule reasoning</li><li>No training data needed</li><li>Lightweight, browser-based, fun</li></ul></div>
+    <div class="card" style="--c:#c2412d"><h2>Weaknesses</h2><ul><li>Rules &amp; MFs set by hand (expert opinion)</li><li>Prototype: one product (cendol)</li><li>Not yet validated with real customers</li></ul></div>
+    <div class="card" style="--c:#2f8fb8"><h2>Opportunities</h2><ul><li>SME digitalisation in Malaysia</li><li>Gamified staff training</li><li>Link to QR ordering &amp; feedback data</li></ul></div>
+    <div class="card" style="--c:#d99a1e"><h2>Threats</h2><ul><li>Established POS &amp; feedback platforms</li><li>Small stalls have tight budgets</li><li>Needs real data to prove accuracy</li></ul></div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="kicker">Part B · Growth roadmap</div>
+  <h1>From project to real product</h1>
+  <div class="road">
+    <div class="card" style="--c:#3f8f3a"><div class="when">Now</div><h2>Prototype</h2><ul><li>Working game + sandbox</li><li>31 rules, 45 tests</li></ul></div>
+    <div class="card" style="--c:#2f8fb8"><div class="when">Next 3–6 months</div><h2>Customise</h2><ul><li>Menu &amp; rule editor</li><li>Any dessert or drink</li></ul></div>
+    <div class="card" style="--c:#d99a1e"><div class="when">6–12 months</div><h2>Pilot</h2><ul><li>Trial with local hawkers</li><li>Collect real ratings, tune MFs (e.g. ANFIS)</li></ul></div>
+    <div class="card" style="--c:#c2412d"><div class="when">Year 2</div><h2>Launch</h2><ul><li>Subscription web &amp; mobile app</li><li>POS / QR-order integration</li></ul></div>
+  </div>
+</section>
+
+<section id="thanks">
+  <div class="logo">🍧</div>
+  <h1>Terima kasih!</h1>
+  <p>Thank you for watching <b>Cendol Rush</b></p>
+</section>
+
+<script>
+  const id = new URLSearchParams(location.search).get('s') || 'title';
+  (document.getElementById(id) || document.getElementById('title')).classList.add('on');
+</script>
+</body>
+</html>
