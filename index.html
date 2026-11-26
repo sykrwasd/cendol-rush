@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Cendol Rush</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍧</text></svg>" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+
+      <!-- In-game overlays -->
+      <div id="bubbles"></div>
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="hud-pill"><span class="hud-k">Day</span><span id="hud-time">3:00</span></div>
+          <div class="hud-pill"><span class="hud-k">RM</span><span id="hud-money">0.00</span></div>
+          <div class="hud-pill"><span class="hud-k">Served</span><span id="hud-served">0</span></div>
+          <div class="hud-pill"><span class="hud-k">Rating</span><span id="hud-rating">–</span></div>
+        </div>
+        <div class="hud-right">
+          <div id="hud-last" class="hud-pill hidden"></div>
+          <button class="btn small" id="btn-fuzzy" title="Fuzzy explanation (F)">Fuzzy <kbd>F</kbd></button>
+          <button class="btn small" id="btn-pause" title="Pause (P / Esc)">Pause <kbd>P</kbd></button>
+        </div>
+      </div>
+
+      <div id="prep" class="hidden">
+        <div class="prep-status">
+          <div class="prep-target" id="prep-target">Select a customer <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></div>
+          <div class="meter" id="meter-santan">
+            <div class="meter-label">Santan <span class="meter-val">0 ml</span></div>
+            <div class="meter-track"><div class="meter-fill"></div><div class="meter-mark"></div></div>
+          </div>
+          <div class="meter" id="meter-gula">
+            <div class="meter-label">Gula melaka <span class="meter-val">0 ml</span></div>
+            <div class="meter-track"><div class="meter-fill"></div><div class="meter-mark"></div></div>
+          </div>
+          <div class="ice-gauge" id="ice-gauge"><span>🧊</span><b>–</b></div>
+        </div>
+        <div class="actions" id="actions">
+          <button class="act" data-action="shave"><span class="act-ico">🧊</span>Shave ice<kbd>Q</kbd></button>
+          <button class="act" data-action="jelly"><span class="act-ico">🟩</span>Cendol jelly<kbd>W</kbd></button>
+          <button class="act hold" data-action="santan"><span class="act-ico">🥥</span>Hold: santan<kbd>E</kbd></button>
+          <button class="act hold" data-action="gula"><span class="act-ico">🍯</span>Hold: gula<kbd>R</kbd></button>
+          <button class="act serve" data-action="serve"><span class="act-ico">🍧</span>Serve<kbd>Space</kbd></button>
+          <button class="act bin" data-action="discard"><span class="act-ico">🗑️</span>Discard<kbd>X</kbd></button>
+        </div>
+      </div>
+
+      <div id="toast"></div>
+
+      <!-- Screens -->
+      <div id="screen-start" class="screen">
+        <div class="card start-card">
+          <div class="logo">🍧</div>
+          <h1>Cendol Rush</h1>
+          <p class="tag">Run a Malaysian cendol stall. A <b>Mamdani fuzzy inference system</b> decides how happy every customer is.</p>
+          <div class="btn-row">
+            <button class="btn big" id="btn-play">Start day ▶</button>
+            <button class="btn big alt" id="btn-sandbox">FIS Sandbox 🎛️</button>
+          </div>
+          <label class="check"><input type="checkbox" id="opt-autopanel" checked /> Show the fuzzy explanation after every customer (pauses the game)</label>
+          <details class="howto">
+            <summary>How to play</summary>
+            <ol>
+              <li>Customers walk up to the counter. Their bubble shows how much <b>gula melaka</b> and <b>santan</b> they want.</li>
+              <li>Pick a customer (<kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> or click them).</li>
+              <li><kbd>Q</kbd> shave ice → <kbd>W</kbd> add cendol jelly → hold <kbd>E</kbd> to pour santan → hold <kbd>R</kbd> to pour gula → <kbd>Space</kbd> serve.</li>
+              <li>Release at the marker. Shaved ice melts (0.04 °C/s) and customers hate waiting, so be quick <i>and</i> accurate.</li>
+              <li><kbd>X</kbd> discards the bowl, <kbd>F</kbd> opens the fuzzy explanation, <kbd>P</kbd> pauses. You can also click the stall tools.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+
+      <div id="screen-sandbox" class="screen scroll hidden"></div>
+
+      <div id="screen-pause" class="screen hidden">
+        <div class="card">
+          <h1>Paused</h1>
+          <div class="btn-row">
+            <button class="btn big" id="btn-resume">Resume</button>
+            <button class="btn big alt" id="btn-quit">Quit to menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="screen-end" class="screen hidden">
+        <div class="card end-card">
+          <h1>Tutup kedai! 🌙</h1>
+          <div class="stars" id="end-stars"></div>
+          <div class="end-stats" id="end-stats"></div>
+          <div class="btn-row">
+            <button class="btn big" id="btn-again">Play again</button>
+            <button class="btn big alt" id="btn-menu">Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fuzzy-modal" class="screen scroll hidden">
+        <div class="modal-inner">
+          <div class="modal-bar">
+            <label class="check"><input type="checkbox" id="opt-autopanel-2" checked /> Auto-show after each customer</label>
+            <button class="btn" id="btn-close-fuzzy">Continue <kbd>F</kbd>/<kbd>Esc</kbd></button>
+          </div>
+          <div id="fuzzy-panel"></div>
+          <p class="empty hidden" id="fuzzy-empty">Serve a customer first: the panel explains the last inference.</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

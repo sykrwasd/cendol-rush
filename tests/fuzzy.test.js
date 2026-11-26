@@ -1,0 +1,256 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import {
+  triangle,
+  trapezoid,
+  fuzzyAnd,
+  fuzzyOr,
+  fuzzify,
+  evaluateRule,
+  aggregate,
+  centroid,
+  infer,
+  universe,
+  validateFIS,
+  ruleToString,
+} from '../src/fuzzy/engine.js';
+import {
+  cendolConfig,
+  evaluateSatisfaction,
+  pourAccuracy,
+  iceTemperature,
+} from '../src/fuzzy/cendolFIS.js';
+
+const strengths = (trace) => Object.fromEntries(trace.rules.map((r) => [r.id, r.strength]));
+
+describe('triangle membership function', () => {
+  const p = [60, 120, 180];
+  it('is 0 at and beyond the feet', () => {
+    expect(triangle(60, p)).toBe(0);
+    expect(triangle(180, p)).toBe(0);
+    expect(triangle(0, p)).toBe(0);
+    expect(triangle(300, p)).toBe(0);
+  });
+  it('is 1 at the peak', () => {
+    expect(triangle(120, p)).toBe(1);
+  });
+  it('is linear on both slopes', () => {
+    expect(triangle(90, p)).toBeCloseTo(0.5);
+    expect(triangle(150, p)).toBeCloseTo(0.5);
+    expect(triangle(100, p)).toBeCloseTo(40 / 60);
+  });
+});
+
+describe('trapezoid membership function', () => {
+  it('handles a normal trapezoid', () => {
+    const p = [10, 20, 30, 40];
+    expect(trapezoid(10, p)).toBe(0);
+    expect(trapezoid(15, p)).toBeCloseTo(0.5);
+    expect(trapezoid(20, p)).toBe(1);
+    expect(trapezoid(25, p)).toBe(1);
+    expect(trapezoid(30, p)).toBe(1);
+    expect(trapezoid(35, p)).toBeCloseTo(0.5);
+    expect(trapezoid(40, p)).toBe(0);
+  });
+  it('handles a left shoulder (a === b): waitTime.short = (0,0,30,90)', () => {
+    const p = [0, 0, 30, 90];
+    expect(trapezoid(0, p)).toBe(1);
+    expect(trapezoid(30, p)).toBe(1);
+    expect(trapezoid(60, p)).toBeCloseTo(0.5);
+    expect(trapezoid(90, p)).toBe(0);
+  });
+  it('handles a right shoulder (c === d): accuracy.perfect = (80,95,100,100)', () => {
+    const p = [80, 95, 100, 100];
+    expect(trapezoid(80, p)).toBe(0);
+    expect(trapezoid(87.5, p)).toBeCloseTo(0.5);
+    expect(trapezoid(95, p)).toBe(1);
+    expect(trapezoid(100, p)).toBe(1);
+  });
+});
+
+describe('fuzzy operators', () => {
+  it('AND is min', () => {
+    expect(fuzzyAnd(0.3, 0.8)).toBe(0.3);
+    expect(fuzzyAnd(1, 0.6, 0.9)).toBe(0.6);
+    expect(fuzzyAnd(0, 1)).toBe(0);
+  });
+  it('OR is max', () => {
+    expect(fuzzyOr(0.3, 0.8)).toBe(0.8);
+    expect(fuzzyOr(0, 0.2, 0.1)).toBe(0.2);
+    expect(fuzzyOr(0, 0)).toBe(0);
+  });
+  it('rule evaluation uses the right operator', () => {
+    const fz = { a: { x: 0.4 }, b: { y: 0.7 } };
+    const ante = [
+      { variable: 'a', term: 'x' },
+      { variable: 'b', term: 'y' },
+    ];
+    expect(evaluateRule({ operator: 'AND', antecedents: ante }, fz)).toBe(0.4);
+    expect(evaluateRule({ operator: 'OR', antecedents: ante }, fz)).toBe(0.7);
+  });
+});
+
+describe('fuzzification of the cendol variables', () => {
+  it('waitTime = 100 s', () => {
+    const d = fuzzify(cendolConfig.inputs.waitTime, 100);
+    expect(d.short).toBe(0);
+    expect(d.okay).toBeCloseTo(2 / 3);
+    expect(d.long).toBe(0);
+  });
+  it('accuracy = 85 % is partly close and partly perfect', () => {
+    const d = fuzzify(cendolConfig.inputs.gulaAccuracy, 85);
+    expect(d.off).toBe(0);
+    expect(d.close).toBeCloseTo(0.25);
+    expect(d.perfect).toBeCloseTo(1 / 3);
+  });
+  it('iceTemp = 3.5 °C overlaps icy and cool', () => {
+    const d = fuzzify(cendolConfig.inputs.iceTemp, 3.5);
+    expect(d.icy).toBeCloseTo(0.25);
+    expect(d.cool).toBeCloseTo(0.25);
+    expect(d.melted).toBe(0);
+  });
+});
+
+describe('implication, aggregation and centroid', () => {
+  it('samples the output universe at 1-unit steps', () => {
+    const xs = universe([0, 100], 1);
+    expect(xs.length).toBe(101);
+    expect(xs[0]).toBe(0);
+    expect(xs[100]).toBe(100);
+  });
+  it('clips the consequent at the firing strength (min implication)', () => {
+    const { xs, ys } = aggregate(
+      cendolConfig.output,
+      [{ strength: 0.5, consequent: { term: 'neutral' } }],
+      1,
+    );
+    expect(ys[50]).toBe(0.5); // peak of neutral is clipped to 0.5
+    expect(ys[40]).toBe(0.5); // neutral(40) = 0.5
+    expect(ys[35]).toBeCloseTo(0.25);
+    expect(ys[90]).toBe(0);
+    expect(centroid(xs, ys)).toBeCloseTo(50, 10); // symmetric shape
+  });
+  it('aggregates overlapping consequents with max', () => {
+    const { ys } = aggregate(
+      cendolConfig.output,
+      [
+        { strength: 0.3, consequent: { term: 'neutral' } },
+        { strength: 0.8, consequent: { term: 'happy' } },
+      ],
+      1,
+    );
+    expect(ys[50]).toBeCloseTo(0.3);
+    expect(ys[62]).toBeCloseTo(0.3); // max(min(.3, neutral=.4), min(.8, happy=.1)) = 0.3
+    expect(ys[70]).toBeCloseTo(0.5); // max(min(.3, 0), min(.8, happy=.5)) = 0.5
+    expect(ys[90]).toBeCloseTo(0.8); // happy plateau clipped at 0.8
+  });
+  it('returns null centroid when nothing fired', () => {
+    expect(centroid([0, 1, 2], [0, 0, 0])).toBeNull();
+  });
+});
+
+describe('full inference – hand-checked cases', () => {
+  it('case 1: wait 20 s, gula 95 %, santan 95 %, ice 1 °C  ->  clearly happy', () => {
+    const t = evaluateSatisfaction({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 });
+    // Fuzzification
+    expect(t.fuzzified.waitTime).toEqual({ short: 1, okay: 0, long: 0 });
+    expect(t.fuzzified.gulaAccuracy).toEqual({ off: 0, close: 0, perfect: 1 });
+    expect(t.fuzzified.iceTemp).toEqual({ icy: 1, cool: 0, melted: 0 });
+    // Only R2 and R5 fire, both fully
+    expect(strengths(t)).toEqual({ R1: 0, R2: 1, R3: 0, R4: 0, R5: 1, R6: 0, R7: 0, R8: 0, R9: 0 });
+    // Aggregated set = happy trapezoid (60,80,100,100) unclipped.
+    // sum(mu)   = sum_{k=1..19} k/20 + 21          = 9.5 + 21 = 30.5
+    // sum(x*mu) = sum_{k=1..19} (60+k)k/20 + sum_{80..100} x = 693.5 + 1890 = 2583.5
+    // centroid  = 2583.5 / 30.5 = 84.7049...
+    expect(t.fired).toBe(true);
+    expect(t.output).toBeCloseTo(2583.5 / 30.5, 6);
+    expect(t.output).toBeCloseTo(84.70, 2);
+  });
+
+  it('case 2: wait 250 s, gula 30 %, santan 40 %, ice 9 °C  ->  clearly angry', () => {
+    const t = evaluateSatisfaction({ waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9 });
+    expect(t.fuzzified.waitTime.long).toBe(1);
+    expect(t.fuzzified.gulaAccuracy.off).toBe(1);
+    expect(t.fuzzified.santanAccuracy.off).toBe(1); // 40 is the end of the plateau
+    expect(t.fuzzified.iceTemp.melted).toBe(1);
+    // R1 (long AND melted) and R4 (off OR off) fire fully
+    expect(strengths(t)).toEqual({ R1: 1, R2: 0, R3: 0, R4: 1, R5: 0, R6: 0, R7: 0, R8: 0, R9: 0 });
+    // Aggregated set = angry trapezoid (0,0,20,40) unclipped.
+    // sum(mu)   = 21 + 9.5 = 30.5
+    // sum(x*mu) = sum_{0..20} x + sum_{j=1..19} (40-j)j/20 = 210 + 256.5 = 466.5
+    // centroid  = 466.5 / 30.5 = 15.2951...
+    expect(t.output).toBeCloseTo(466.5 / 30.5, 6);
+    expect(t.output).toBeCloseTo(15.30, 2);
+  });
+
+  it('case 3: partial memberships – wait 100 s, gula 75 %, santan 70 %, ice 5 °C -> neutral 50', () => {
+    const t = evaluateSatisfaction({ waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 });
+    const s = strengths(t);
+    expect(s.R3).toBeCloseTo(2 / 3); // min(close=0.75, okay=0.667)
+    expect(s.R6).toBe(1); // min(cool=1, close=1)
+    expect(t.termActivation).toEqual({ angry: 0, neutral: 1, happy: 0 });
+    expect(t.output).toBeCloseTo(50, 10);
+  });
+
+  it('case 4: mixed consequents – fast but melted ice blends happy and neutral', () => {
+    const t = evaluateSatisfaction({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 });
+    const s = strengths(t);
+    expect(s.R5).toBe(1); // short AND gula perfect -> happy
+    expect(s.R8).toBe(1); // melted AND gula perfect -> neutral
+    expect(s.R2).toBe(0); // ice is not icy
+    // Independent brute-force centroid of max(neutral, happy)
+    let num = 0;
+    let den = 0;
+    for (let x = 0; x <= 100; x++) {
+      const mu = Math.max(triangle(x, [30, 50, 70]), trapezoid(x, [60, 80, 100, 100]));
+      num += x * mu;
+      den += mu;
+    }
+    expect(t.output).toBeCloseTo(num / den, 10);
+    expect(t.output).toBeGreaterThan(50);
+    expect(t.output).toBeLessThan(84.7);
+  });
+
+  it('returns the universe midpoint with fired=false when no rule fires', () => {
+    // perfect syrups, okay wait, cool ice: no rule in the base covers this combination
+    const t = evaluateSatisfaction({ waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 });
+    expect(t.rules.every((r) => r.strength === 0)).toBe(true);
+    expect(t.fired).toBe(false);
+    expect(t.output).toBe(50);
+  });
+
+  it('clamps crisp inputs to their universes', () => {
+    const t = infer(cendolConfig, { waitTime: 999, gulaAccuracy: -5, santanAccuracy: 120, iceTemp: 3 });
+    expect(t.crisp).toEqual({ waitTime: 300, gulaAccuracy: 0, santanAccuracy: 100, iceTemp: 3 });
+  });
+});
+
+describe('config and helpers', () => {
+  it('cendol config is valid and has the 9 rules', () => {
+    expect(() => validateFIS(cendolConfig)).not.toThrow();
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9']);
+    expect(ruleToString(cendolConfig.rules[3])).toBe(
+      'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
+    );
+  });
+  it('rejects a rule that references an unknown term', () => {
+    const bad = structuredClone(cendolConfig);
+    bad.rules[0].antecedents[0].term = 'eternal';
+    expect(() => validateFIS(bad)).toThrow(/no term "eternal"/);
+  });
+  it('pourAccuracy follows 100 - |poured - ordered| / 50 * 100', () => {
+    expect(pourAccuracy(50, 50)).toBe(100);
+    expect(pourAccuracy(55, 50)).toBe(90);
+    expect(pourAccuracy(40, 50)).toBe(80);
+    expect(pourAccuracy(0, 60)).toBe(0); // clamped
+  });
+  it('ice warms 0.04 °C per second', () => {
+    expect(iceTemperature(0)).toBe(0);
+    expect(iceTemperature(100)).toBeCloseTo(4);
+    expect(iceTemperature(1000)).toBe(10);
+  });
+  it('fis-config.json is in sync with the source config', () => {
+    const json = JSON.parse(readFileSync(new URL('../fis-config.json', import.meta.url), 'utf8'));
+    expect(json).toEqual(JSON.parse(JSON.stringify(cendolConfig)));
+  });
+});

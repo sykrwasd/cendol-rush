@@ -1,0 +1,94 @@
+/**
+ * HTML order bubbles and reaction pop-ups that follow customers in 3D.
+ */
+import * as THREE from 'three';
+import { describeOrder } from '../game/customers.js';
+
+
+const BAR_MAX = 100; // bars are drawn on a 0–100 ml scale (same as the pour meters)
+const v = new THREE.Vector3();
+
+export class OrderBubbles {
+  constructor(root, camera, onSelect) {
+    this.root = root;
+    this.camera = camera;
+    this.onSelect = onSelect;
+    this.map = new Map();
+  }
+
+  project(worldPos) {
+    v.copy(worldPos).project(this.camera);
+    return {
+      x: ((v.x + 1) / 2) * this.root.clientWidth,
+      y: ((1 - v.y) / 2) * this.root.clientHeight,
+      visible: v.z < 1,
+    };
+  }
+
+  add(customer) {
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    const { gula, santan } = customer.order;
+    el.innerHTML = `
+      <div class="bubble-head"><span class="slot">${customer.slot + 1}</span><span class="wait">0s</span></div>
+      <div class="bubble-desc">${describeOrder(customer.order)}</div>
+      <div class="obar gula"><b>🍯</b><div class="obar-track"><i style="width:${(gula / BAR_MAX) * 100}%"></i></div><span>${gula}ml</span></div>
+      <div class="obar santan"><b>🥥</b><div class="obar-track"><i style="width:${(santan / BAR_MAX) * 100}%"></i></div><span>${santan}ml</span></div>`;
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      this.onSelect(customer);
+    });
+    this.root.appendChild(el);
+    this.map.set(customer, { el, wait: el.querySelector('.wait') });
+  }
+
+  remove(customer) {
+    const b = this.map.get(customer);
+    if (!b) return;
+    b.el.remove();
+    this.map.delete(customer);
+  }
+
+  clear() {
+    for (const c of [...this.map.keys()]) this.remove(c);
+    this.root.querySelectorAll('.reaction').forEach((n) => n.remove());
+  }
+
+  update(gameTime, selected) {
+    for (const [c, b] of this.map) {
+      const p = this.project(c.headPosition(v.clone()));
+      b.el.style.left = `${p.x}px`;
+      b.el.style.top = `${p.y}px`;
+      b.el.style.display = p.visible ? '' : 'none';
+      b.el.classList.toggle('selected', c === selected);
+      const w = gameTime - c.arrivedAt;
+      b.wait.textContent = `⏱ ${Math.floor(w)}s`;
+      b.wait.className = `wait ${w > 150 ? 'long' : w > 60 ? 'okay' : ''}`;
+    }
+  }
+
+  reaction(customer, kind, satisfaction, tip) {
+    const el = document.createElement('div');
+    el.className = 'reaction';
+    const emoji = { happy: '😄', neutral: '😐', angry: '😠' }[kind];
+    el.innerHTML = `${emoji}<small class="${kind}">${satisfaction.toFixed(0)} · +RM${tip.toFixed(2)}</small>`;
+    const p = this.project(customer.headPosition(v.clone()));
+    el.style.left = `${p.x}px`;
+    el.style.top = `${p.y}px`;
+    this.root.appendChild(el);
+    setTimeout(() => el.remove(), 2300);
+  }
+
+  walkAway(customer) {
+    const el = document.createElement('div');
+    el.className = 'reaction';
+    el.innerHTML = `😤<small class="angry">Queue too long!</small>`;
+    const p = this.project(customer.headPosition(v.clone()));
+    el.style.left = `${Math.min(this.root.clientWidth - 80, p.x)}px`;
+    el.style.top = `${p.y}px`;
+    this.root.appendChild(el);
+    setTimeout(() => el.remove(), 2300);
+  }
+}
+
+

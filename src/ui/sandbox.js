@@ -1,0 +1,94 @@
+/**
+ * Sandbox mode: four sliders drive the FIS live, with the explanation panel
+ * underneath, so the fuzzy logic can be tested without playing.
+ */
+import { FuzzyPanel } from './fuzzyPanel.js';
+
+const PRESETS = [
+  { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 } },
+  { name: 'Test 2 · clearly angry', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9 } },
+  { name: 'Partial · neutral', v: { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 } },
+  { name: 'Fast but melted', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 } },
+  { name: 'Rule-base gap', v: { waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 } },
+];
+
+export class Sandbox {
+  constructor(root, config, evaluate) {
+    this.root = root;
+    this.config = config;
+    this.evaluate = evaluate;
+    this.values = { ...PRESETS[0].v };
+
+    root.innerHTML = `
+      <div class="sb-wrap">
+        <header class="sb-header">
+          <div>
+            <h1>FIS Sandbox</h1>
+            <p>Move the sliders to run the Mamdani inference live. Every number below comes straight from the engine.</p>
+          </div>
+          <button class="btn ghost" data-act="back">← Back to menu</button>
+        </header>
+        <div class="sb-controls"></div>
+        <div class="sb-presets"></div>
+        <div class="sb-panel"></div>
+      </div>`;
+
+    const controls = root.querySelector('.sb-controls');
+    this.inputs = {};
+    for (const [name, v] of Object.entries(config.inputs)) {
+      const step = v.range[1] - v.range[0] > 50 ? 1 : 0.1;
+      const row = document.createElement('label');
+      row.className = 'sb-row';
+      row.innerHTML = `
+        <span class="sb-name">${v.label} <code>${name}</code></span>
+        <input type="range" min="${v.range[0]}" max="${v.range[1]}" step="${step}">
+        <span class="sb-val"><input type="number" min="${v.range[0]}" max="${v.range[1]}" step="${step}"> ${v.unit}</span>`;
+      const [range, num] = row.querySelectorAll('input');
+      const set = (val) => {
+        this.values[name] = Math.min(v.range[1], Math.max(v.range[0], Number(val) || 0));
+        this.refresh();
+      };
+      range.addEventListener('input', () => set(range.value));
+      num.addEventListener('change', () => set(num.value));
+      this.inputs[name] = { range, num };
+      controls.appendChild(row);
+    }
+
+    const presets = root.querySelector('.sb-presets');
+    for (const p of PRESETS) {
+      const b = document.createElement('button');
+      b.className = 'chip';
+      b.textContent = p.name;
+      b.addEventListener('click', () => {
+        this.values = { ...p.v };
+        this.refresh();
+      });
+      presets.appendChild(b);
+    }
+
+    this.panel = new FuzzyPanel(root.querySelector('.sb-panel'), config);
+    root.querySelector('[data-act="back"]').addEventListener('click', () => this.onBack?.());
+  }
+
+  refresh() {
+    for (const [name, { range, num }] of Object.entries(this.inputs)) {
+      range.value = this.values[name];
+      num.value = this.values[name];
+    }
+    const trace = this.evaluate(this.values);
+    const v = this.values;
+    this.panel.update(
+      trace,
+      `Sandbox · waitTime=${v.waitTime}s, gulaAccuracy=${v.gulaAccuracy}%, santanAccuracy=${v.santanAccuracy}%, iceTemp=${v.iceTemp}°C`,
+    );
+  }
+
+  show() {
+    this.root.classList.remove('hidden');
+    requestAnimationFrame(() => this.refresh());
+  }
+
+  hide() {
+    this.root.classList.add('hidden');
+  }
+}

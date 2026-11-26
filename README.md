@@ -1,0 +1,230 @@
+# 🍧 Cendol Rush
+
+A browser game for the **Fuzzy Logic Systems** course. You run a Malaysian cendol stall:
+customers queue up, each orders a cendol with their own gula melaka and santan levels, and you
+shave the ice, add the jelly, pour the santan and gula, and serve. A **Mamdani fuzzy inference
+system (FIS)** turns each serving into a satisfaction score from 0 to 100. That score sets the
+customer's tip, their reaction and the stall's rating.
+
+Built with **Vite + Three.js** in vanilla JavaScript (ES modules). Everything in 3D is made from
+Three.js primitives, with no model files. The fuzzy engine is a pure JS module with no Three.js or
+DOM dependency, so it can be unit-tested and explained on its own.
+
+---
+
+## Running it
+
+```bash
+npm install
+npm run dev        # start the game at http://localhost:5173
+npm test           # run the Vitest suite for the fuzzy engine
+npm run build      # production build in dist/
+npm run preview    # serve the production build
+npm run export-fis # regenerate fis-config.json from src/fuzzy/cendolFIS.js
+```
+
+Node 18 or newer is required.
+
+## How to play
+
+| Step | Keyboard | Mouse / touch |
+|---|---|---|
+| Select a customer at the counter | `1` `2` `3` (or `Tab` to cycle) | click the customer or their bubble |
+| Shave ice | `Q` | click the ice shaver, or the **Shave ice** button |
+| Add cendol jelly | `W` | click the jelly tub |
+| Pour santan (hold) | hold `E` | hold the santan jug or the button |
+| Pour gula melaka (hold) | hold `R` | hold the gula jug or the button |
+| Serve | `Space` | click the bowl |
+| Discard bowl | `X` | **Discard** button |
+| Fuzzy explanation panel | `F` | **Fuzzy** button |
+| Pause | `P` / `Esc` | **Pause** button |
+| Mute | `M` | |
+
+* Each order asks for **30–80 ml** of gula and of santan. The bubble shows the order in words
+  (*"Kurang manis, lebih santan"*) and as bars. The pour meters show a red marker at the target.
+* Syrup pours at 25 ml/s. Let go at the marker.
+* Shaved ice starts at 0 °C and warms by **0.04 °C per second** until you serve it. Customers also
+  dislike waiting, so speed and quality are linked.
+* A day lasts **3 minutes**. Customers arrive about every 11 s at opening and every 4.5 s by
+  closing. If 5 people are already queuing, new arrivals walk away.
+* At the end of the day you see total earnings, average satisfaction and a star rating.
+
+### FIS Sandbox
+
+On the start screen, **FIS Sandbox** opens four sliders for the four inputs. The FIS runs live
+as you move them and the full explanation panel updates underneath. Preset buttons load the
+hand-checked test cases, so the fuzzy logic can be checked without playing.
+
+---
+
+## Project structure
+
+```
+src/
+  fuzzy/
+    engine.js       generic Mamdani FIS: MFs, fuzzify, rules, implication, aggregation, centroid
+    cendolFIS.js    cendol variables, MFs and rule base (plain config), crisp-input helpers
+  game/
+    scene.js        renderer, camera, lights, street environment
+    stall.js        stall, counter, ice shaver, jelly tub, bowl, jugs + animations
+    customers.js    capsule customers, queue and counter slots
+    game.js         day loop, preparation steps, serving, scoring
+    input.js        keyboard, mouse, touch and raycast picking
+    sfx.js          synthesised WebAudio sound effects
+  ui/
+    fuzzyPanel.js   fuzzy explanation panel (logic transparency)
+    mfChart.js      2D-canvas membership-function and output charts
+    sandbox.js      slider sandbox mode
+    hud.js          HUD, meters, action buttons
+    orderBubbles.js order bubbles and reaction pop-ups that follow customers
+  main.js           wires everything together
+tests/fuzzy.test.js Vitest tests
+scripts/export-fis.js writes fis-config.json
+fis-config.json     the FIS config as JSON, for the progress report
+```
+
+---
+
+## The fuzzy inference system
+
+### Operators
+
+| Step | Operator |
+|---|---|
+| AND | min |
+| OR | max |
+| Implication | min (clipping) |
+| Aggregation | max |
+| Defuzzification | centroid, sampling the output universe at 1-unit steps (x = 0, 1, …, 100) |
+
+### Input variables and membership functions
+
+Triangles are written as (a, b, c) and trapezoids as (a, b, c, d).
+
+**waitTime**: seconds from reaching the counter to being served, universe 0–300 s
+
+| Term | MF |
+|---|---|
+| short | trapezoid (0, 0, 30, 90) |
+| okay | triangle (60, 120, 180) |
+| long | trapezoid (150, 210, 300, 300) |
+
+**gulaAccuracy** and **santanAccuracy**: universe 0–100 %, same terms for both
+
+| Term | MF |
+|---|---|
+| off | trapezoid (0, 0, 40, 60) |
+| close | triangle (50, 70, 90) |
+| perfect | trapezoid (80, 95, 100, 100) |
+
+**iceTemp**: universe 0–10 °C
+
+| Term | MF |
+|---|---|
+| icy | trapezoid (0, 0, 2, 4) |
+| cool | triangle (3, 5, 7) |
+| melted | trapezoid (6, 8, 10, 10) |
+
+### Output variable
+
+**satisfaction**: universe 0–100
+
+| Term | MF |
+|---|---|
+| angry | trapezoid (0, 0, 20, 40) |
+| neutral | triangle (30, 50, 70) |
+| happy | trapezoid (60, 80, 100, 100) |
+
+### Rule base
+
+| # | Rule |
+|---|---|
+| R1 | IF waitTime is long AND iceTemp is melted THEN satisfaction is angry |
+| R2 | IF gulaAccuracy is perfect AND santanAccuracy is perfect AND iceTemp is icy THEN satisfaction is happy |
+| R3 | IF gulaAccuracy is close AND waitTime is okay THEN satisfaction is neutral |
+| R4 | IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry |
+| R5 | IF waitTime is short AND gulaAccuracy is perfect THEN satisfaction is happy |
+| R6 | IF iceTemp is cool AND santanAccuracy is close THEN satisfaction is neutral |
+| R7 | IF waitTime is long AND gulaAccuracy is close THEN satisfaction is neutral |
+| R8 | IF iceTemp is melted AND gulaAccuracy is perfect THEN satisfaction is neutral |
+| R9 | IF waitTime is short AND iceTemp is icy AND santanAccuracy is close THEN satisfaction is happy |
+
+### From gameplay to crisp inputs
+
+```
+gulaAccuracy   = clamp(100 − |poured − ordered| / ordered_max_range × 100, 0, 100)
+santanAccuracy = same formula for santan
+ordered_max_range = 80 − 30 = 50 ml          (orders range from 30 to 80 ml)
+waitTime       = game seconds from reaching the counter until served
+iceTemp        = 0.04 °C × seconds since the ice was shaved   (0 °C when shaved, capped at 10)
+```
+
+Example: ordered 50 ml, poured 55 ml, so accuracy = 100 − 5/50 × 100 = **90 %** (close 0.0,
+perfect 0.67).
+
+### How the engine works (`src/fuzzy/engine.js`)
+
+1. **Fuzzification**: `fuzzify(variable, x)` evaluates each term's triangle or trapezoid at the
+   crisp value. Shoulder shapes (a = b or c = d) are handled by the plateau test.
+2. **Rule evaluation**: `evaluateRule` applies `min` (AND) or `max` (OR) to the antecedent
+   degrees to get each rule's firing strength.
+3. **Implication**: each rule's consequent MF is clipped at its firing strength:
+   `min(strength, μ(x))`.
+4. **Aggregation**: the clipped sets are combined pointwise with `max` over x = 0…100.
+5. **Defuzzification**: `centroid = Σ x·μ(x) / Σ μ(x)`.
+
+`infer(fis, inputs)` returns the **whole trace**: clamped crisp inputs, every degree, every rule's
+strength, the activation of each output term, the sampled aggregated shape and the crisp output.
+The explanation panel draws directly from this trace.
+
+### Design notes worth mentioning in the report
+
+* **The output never reaches 0 or 100.** A centroid always sits inside its shape. With only *happy*
+  firing at full strength the result is 2583.5 / 30.5 ≈ **84.70**. With only *angry* it is
+  466.5 / 30.5 ≈ **15.30**. The game uses this achievable range [15.3, 84.7] to scale tips (up to
+  RM 2.50 on top of the RM 3.50 price) and the 1–5 star rating.
+* **Rule-base coverage gap.** Some input combinations fire no rule at all. One example is perfect
+  syrups with an *okay* wait (120 s) and *cool* ice (5 °C). The aggregated set is then empty and
+  the centroid is undefined. The engine returns the universe midpoint (50) and sets
+  `fired: false`. The panel says so, and the sandbox has a **Rule-base gap** preset that shows it.
+  This makes a good discussion point on rule completeness.
+* **Speed and quality are coupled.** iceTemp depends on how long the bowl sits after shaving, so a
+  slow player is penalised twice: through waitTime (R1, R3, R5, R7, R9) and through iceTemp
+  (R1, R2, R6, R8, R9).
+* The reaction (😄 / 😐 / 😠) is the output term in which the crisp satisfaction has the highest
+  membership.
+
+### Fuzzy explanation panel
+
+The panel opens after every served customer (you can turn this off) and at any time with `F`.
+The game is paused while it is open. It shows:
+
+1. each input's membership functions, a dashed line at the crisp value, and a dot plus μ value
+   for each term;
+2. a table of all 9 rules showing the operator working (for example `min(1, 0.67)`) and the firing
+   strength, with fired rules highlighted;
+3. the output MFs (dashed), the clipped consequents, the aggregated shape (filled) and the
+   centroid marker with its value.
+
+Charts are drawn at at least 2× pixel density so screenshots stay sharp in a report.
+
+---
+
+## Tests
+
+`npm test` runs `tests/fuzzy.test.js`, which covers:
+
+* triangle and trapezoid values at the feet, slopes and peaks, including left and right shoulders;
+* AND = min, OR = max, and rule evaluation with each operator;
+* fuzzification of the cendol variables at overlapping points;
+* min-implication clipping, max aggregation, and the empty-set centroid;
+* **hand-checked full inferences**:
+  * waitTime 20, gula 95, santan 95, ice 1: R2 and R5 fire (1.0), so the output is happy at **84.70**
+  * waitTime 250, gula 30, santan 40, ice 9: R1 and R4 fire (1.0), so the output is angry at **15.30**
+  * a partial-membership case (R3 = 0.67, R6 = 1, output neutral at 50) and a mixed happy/neutral
+    case checked against a brute-force centroid;
+* the rule-base gap fallback, input clamping, config validation, the crisp-input formulas, and
+  that `fis-config.json` matches the source config.
+
+You can also run the FIS from the browser console:
+`cendol.fis.evaluate({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 })`.
