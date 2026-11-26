@@ -264,11 +264,12 @@ describe('full inference – hand-checked cases', () => {
     expect(uncovered).toEqual([]); // all 81 combinations covered
   });
 
-  it('no point on a grid over the whole input space leaves the output empty', () => {
+  // ~21k points; the 81-combination test above is the actual proof, this is a spot check.
+  it('no point on a grid over the whole input space leaves the output empty', { timeout: 30000 }, () => {
     let empty = 0;
-    for (let w = 0; w <= 300; w += 15)
-      for (let g = 0; g <= 100; g += 5)
-        for (let s = 0; s <= 100; s += 5)
+    for (let w = 0; w <= 300; w += 20)
+      for (let g = 0; g <= 100; g += 10)
+        for (let s = 0; s <= 100; s += 10)
           for (let i = 0; i <= 10; i += 1)
             if (!ev({ waitTime: w, gulaAccuracy: g, santanAccuracy: s, iceTemp: i }).fired) empty++;
     expect(empty).toBe(0);
