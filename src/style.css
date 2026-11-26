@@ -61,7 +61,6 @@ kbd {
 .logo { font-size: 64px; animation: bob 2.4s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
 .tag { font-size: 16px; line-height: 1.5; margin: 6px 0 4px; }
-.voice-status { font-size: 12px; color: #6d5a48; margin: 4px 0 0; }
 .howto { text-align: left; margin-top: 16px; background: #fffaf0; border-radius: 14px; padding: 10px 16px; }
 .howto summary { cursor: pointer; font-weight: bold; color: var(--pandan-dark); }
 .howto li { margin: 6px 0; line-height: 1.5; font-size: 14px; }
@@ -123,6 +122,7 @@ kbd {
 .reaction small { display: block; font: bold 15px var(--font); color: #fff; background: var(--pandan); border-radius: 8px; padding: 2px 8px; margin-top: 2px; }
 .reaction small.neutral { background: var(--amber); }
 .reaction small.angry { background: var(--chilli); }
+.reaction q { display: block; font: bold 13px var(--font); color: var(--ink); background: #fffdf6; border-radius: 10px; padding: 3px 9px; margin-top: 4px; white-space: nowrap; quotes: '“' '”'; box-shadow: 0 2px 0 rgba(107,58,30,.25); }
 @keyframes rise { 0% { opacity: 0; margin-top: 10px; } 12% { opacity: 1; margin-top: 0; } 80% { opacity: 1; } 100% { opacity: 0; margin-top: -40px; } }
 
 /* ---------- prep / actions ---------- */

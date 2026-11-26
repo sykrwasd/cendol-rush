@@ -73,11 +73,16 @@ export class OrderBubbles {
     }
   }
 
-  reaction(customer, kind, satisfaction, tip) {
+  reaction(customer, kind, satisfaction, tip, line = '') {
     const el = document.createElement('div');
     el.className = 'reaction';
     const emoji = { happy: '😄', neutral: '😐', angry: '😠' }[kind];
     el.innerHTML = `${emoji}<small class="${kind}">${satisfaction.toFixed(0)} · +RM${tip.toFixed(2)}</small>`;
+    if (line) {
+      const q = document.createElement('q');
+      q.textContent = line; // textContent: never treated as HTML
+      el.appendChild(q);
+    }
     const p = this.project(customer.headPosition(v.clone()));
     el.style.left = `${p.x}px`;
     el.style.top = `${p.y}px`;

@@ -5,6 +5,7 @@
 import { evaluateSatisfaction, pourAccuracy, iceTemperature, condimentMatch, CONDIMENTS, cendolConfig } from '../fuzzy/cendolFIS.js';
 import { aggregate, centroid, clamp, dominantTerm } from '../fuzzy/engine.js';
 import { sfx } from './sfx.js';
+import { reactionLine } from './customerLines.js';
 
 export const DAY_LENGTH = 180; // seconds (3 minutes)
 export const POUR_RATE = 25; // ml per second while holding
@@ -51,6 +52,7 @@ export class Game {
     this.pouring = { santan: false, gula: false };
     this.selected = null;
     this.lastResult = null;
+    this.lastTick = null;
     this.customers.reset();
     this.bubbles.clear();
     this.stall.setPouring('santan', false);
@@ -175,7 +177,7 @@ export class Game {
         // toggle: add it, or take it back out if pressed again
         if (b.condiments.includes(name)) b.condiments = b.condiments.filter((c) => c !== name);
         else b.condiments = [...b.condiments, name];
-        sfx.plop();
+        sfx.topping(name, b.condiments.includes(name));
         break;
       case 'discard':
         this.stopPouring();
@@ -238,8 +240,10 @@ export class Game {
 
     this.customers.dismiss(c, kind);
     this.bubbles.remove(c);
-    this.bubbles.reaction(c, kind, satisfaction, tip);
-    sfx.say(kind); // cute chirp + "Terima kasih!" / "Okay lah." / "Lambatnya!"
+    // e.g. "Thank you!" / "It's okay, I guess." / "Hey, where's my durian?"
+    const line = reactionLine(kind, { order: c.order, added: b.condiments, inputs });
+    this.bubbles.reaction(c, kind, satisfaction, tip, line);
+    sfx.react(kind); // chirpy chatter + happy sparkle / neutral "hmm-hm" / angry grumble
     setTimeout(() => sfx.cash(), 350);
 
     this.stopPouring();
@@ -320,6 +324,13 @@ export class Game {
       sel ? `Serving <b>#${sel.slot + 1}</b> 🍯${sel.order.gula} 🥥${sel.order.santan}${sel.order.condiments.length ? ' + ' + sel.order.condiments.join(', ') : ''}` : 'Waiting for customers…',
     );
 
+    // tick-tock for the last 10 seconds of the day
+    const secsLeft = Math.ceil(DAY_LENGTH - this.time);
+    if (secsLeft <= 10 && secsLeft > 0 && secsLeft !== this.lastTick) {
+      this.lastTick = secsLeft;
+      sfx.tick(secsLeft <= 3);
+    }
+
     if (this.time >= DAY_LENGTH) this.endDay();
   }
 
@@ -327,7 +338,6 @@ export class Game {
     this.phase = 'ended';
     this.stopPouring();
     sfx.end();
-    setTimeout(() => sfx.say('end'), 900);
     this.onEnd?.({
       money: this.money,
       tips: this.tips,

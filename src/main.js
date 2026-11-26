@@ -23,11 +23,11 @@ const bubbles = new OrderBubbles($('bubbles'), world.camera, (c) => game.select(
 const customers = new CustomerManager(world.scene, {
   onArriveAtCounter: (c) => {
     bubbles.add(c);
-    sfx.say('arrive', { interrupt: false }); // "Satu cendol!"
+    sfx.arrive(); // "ding-dong" + curious chirp
   },
   onWalkAway: (c) => {
     bubbles.walkAway(c);
-    sfx.say('walkaway', { interrupt: false });
+    sfx.walkaway();
   },
 });
 
@@ -56,17 +56,6 @@ const syncAutoPanel = (v) => {
 };
 $('opt-autopanel').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 $('opt-autopanel-2').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
-$('opt-voices').addEventListener('change', (e) => sfx.setVoices(e.target.checked));
-sfx.onVoiceChange((info) => {
-  const el = $('voice-status');
-  if (!info.supported) el.textContent = 'This browser has no speech, so customers only chirp.';
-  else if (info.voice) el.innerHTML = `Voice: <b>${info.voice.name}</b> (${info.voice.lang})`;
-  else if (!info.loaded) el.textContent = 'Looking for a Malay voice…';
-  else
-    el.innerHTML =
-      'No Malay voice in this browser, so customers only chirp. For spoken Malay, open the game in ' +
-      '<b>Microsoft Edge</b> (Yasmin / Osman voices) or <b>Chrome</b> (Google Bahasa Indonesia).';
-});
 
 let paused = false;
 let mode = 'menu'; // menu | sandbox | playing | ended
@@ -74,7 +63,6 @@ let mode = 'menu'; // menu | sandbox | playing | ended
 function setPaused(p, screen = 'pause') {
   paused = p;
   if (p) {
-    if (screen === 'pause') sfx.hush(); // let "Terima kasih!" finish under the fuzzy panel
     input.releaseAll();
     game.stopPouring();
     showScreen(screen);

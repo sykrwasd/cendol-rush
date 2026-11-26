@@ -55,19 +55,16 @@ Node 18 or newer is required.
 * A day lasts **3 minutes**. Customers arrive about every 11 s at opening and every 4.5 s by
   closing. If 5 people are already queuing, new arrivals walk away.
 * At the end of the day you see total earnings, average satisfaction and a star rating.
-* **Cute customer voices (Bahasa Melayu).** Customers chirp and talk: *"Satu cendol!"* when they
-  reach the counter, and *"Terima kasih!"*, *"Okay lah."* or *"Lambatnya!"* depending on what the
-  FIS decided. The lines use the browser's built-in speech synthesis with a high pitch, and **only
-  a Malay voice** (or Indonesian, which reads Malay spelling correctly). An English voice reading
-  Malay sounds wrong, so if neither is available customers only chirp. The start screen shows
-  which voice is in use.
-  * **Microsoft Edge** has Malay voices built in (*Yasmin* and *Osman*, Malaysia), so it works
-    with no setup. This is the recommended browser.
-  * **Chrome** has *Google Bahasa Indonesia*.
-  * Windows itself has no Malay voice, but you can add the **Indonesian** speech pack under
-    Settings → Time & language → Language & region.
+* **Cute sound effects** (synthesised with WebAudio, no audio files and no speech):
+  * a shop-door *ding-dong* and a curious chirp when a customer reaches the counter;
+  * after serving, chirpy "chatter" whose pitch follows the FIS mood, plus a jingle: a sparkly
+    arpeggio for **happy**, a shrugging *hmm-hm* for **neutral**, a low grumble for **angry**;
+  * a bubbly pop for each condiment (rising when added, falling when removed), a cash-register
+    *ka-ching* for tips, a sad *wah-wah* when someone leaves a full queue, and a tick-tock over the
+    last 10 seconds of the day.
 
-  Turn voices off with the **Customer voices** checkbox, or mute everything with `M`.
+  A short text line under the reaction emoji says what the customer thinks (e.g. *"Thank you!"*,
+  *"Hey, where's my durian?"*). Mute everything with `M`.
 
 ### FIS Sandbox
 
@@ -92,6 +89,7 @@ src/
     game.js         day loop, preparation steps, serving, scoring
     input.js        keyboard, mouse, touch and raycast picking
     sfx.js          synthesised WebAudio sound effects
+    customerLines.js text line shown under each reaction (thank you, complaints)
   ui/
     fuzzyPanel.js   fuzzy explanation panel (logic transparency)
     mfChart.js      2D-canvas membership-function and output charts
@@ -99,7 +97,8 @@ src/
     hud.js          HUD, meters, action buttons
     orderBubbles.js order bubbles and reaction pop-ups that follow customers
   main.js           wires everything together
-tests/fuzzy.test.js Vitest tests
+tests/fuzzy.test.js Vitest tests for the FIS
+tests/customerLines.test.js tests for the reaction lines
 scripts/export-fis.js writes fis-config.json
 fis-config.json     the FIS config as JSON, for the progress report
 ```
