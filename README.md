@@ -48,6 +48,8 @@ Node 18 or newer is required.
 * Some customers also want **condiments**: durian, sagu or pulut (none 45 % of the time, one 35 %,
   two 20 %). Their bubble lists them and the matching buttons are marked *wanted*. Condiment keys
   toggle, so pressing one again takes it back out. Add them any time after the ice is shaved.
+  Getting them right makes the customer happier (R24). Forgetting them makes the customer angry
+  (R25).
 * Shaved ice starts at 0 °C and warms by **0.04 °C per second** until you serve it. Customers also
   dislike waiting, so speed and quality are linked.
 * A day lasts **3 minutes**. Customers arrive about every 11 s at opening and every 4.5 s by
@@ -131,7 +133,8 @@ Triangles are written as (a, b, c) and trapezoids as (a, b, c, d).
 | melted | trapezoid (6, 8, 10, 10) |
 
 **condimentMatch**: how much of the requested condiments (durian, sagu, pulut) was added,
-universe 0–100 %
+universe 0–100 %. 0 means requested but none added, 100 means all added. **50 means nothing was
+requested**: at 50 both *none* and *full* are 0, so neither condiment rule fires.
 
 | Term | MF |
 |---|---|
@@ -177,6 +180,7 @@ universe 0–100 %
 | R22 | IF waitTime is short AND iceTemp is icy AND gulaAccuracy is close AND santanAccuracy is perfect THEN satisfaction is happy |
 | R23 | IF iceTemp is icy AND gulaAccuracy is perfect AND santanAccuracy is close THEN satisfaction is happy |
 | R24 | IF condimentMatch is full THEN satisfaction is happy |
+| R25 | IF condimentMatch is none THEN satisfaction is angry |
 
 R1–R9 are the original rule base. R10–R23 were added to make the rule base **complete**: with
 R1–R9 alone, some input combinations fired no rule at all (see the design notes). The new rules
@@ -190,16 +194,25 @@ fall into three groups:
 * **Good bowls at different speeds (R19–R23).** Perfect syrups make the customer happy after an
   *okay* wait but only neutral after a *long* one. Fast, nearly perfect bowls are happy.
 
-**R24 (condiments)**: if the customer asked for condiments and got them, they are happy. R24 adds
-a *happy* consequent on top of whatever the other rules say, so the result is a blend. It can lift
-a bad bowl but never makes it perfect: the angry case below (R1 and R4 at 1) moves from 15.3 to
-exactly 50 once the condiments are right. R24 only fires when *full* has μ > 0, i.e.
-condimentMatch above 60 %. Getting one of two requested condiments (50 %) earns nothing, and with
-no request the input is 0 so R24 stays off.
+**R24 and R25 (condiments)**: a customer who asked for condiments and got them is happy (R24).
+One whose condiments were left out is angry (R25). Each adds its consequent on top of whatever the
+other rules say, so the result is a blend:
+
+* R24 can lift a bad bowl but never makes it perfect. The angry case (R1 and R4 at 1) moves from
+  15.3 to exactly 50 once the condiments are right.
+* R25 can drag a good bowl down but never makes it hopeless. The happy case (R2 and R5 at 1) falls
+  from 84.7 to exactly 50 if the requested condiments are forgotten.
+
+Both results are exactly 50 because the *angry* and *happy* sets are mirror images about x = 50:
+(466.5 + 2583.5) / (30.5 + 30.5) = 3050 / 61 = 50.
+
+R24 fires only above 60 % (*full*) and R25 only below 40 % (*none*). Getting one of two requested
+condiments (50 %) fires neither. A customer who asked for nothing is encoded as 50 for the same
+reason: so that R25 doesn't punish them for "missing" condiments they never wanted.
 
 Each of the 3⁴ = 81 combinations of the four original inputs' terms fires at least one rule (among
-R1–R23) whatever condimentMatch is, so condimentMatch can only add to the result, never leave it
-empty. Every value is also covered: each input's terms overlap across its universe, so every crisp
+R1–R23) whatever condimentMatch is, so condimentMatch can only add to the result (through R24 or
+R25), never leave it empty. Every value is also covered: each input's terms overlap across its universe, so every crisp
 value belongs to at least one term with μ > 0, and that term combination's rule then fires. The
 tests check all 81 combinations and a grid over the whole input space.
 
@@ -212,10 +225,11 @@ ordered_max_range = 80 − 30 = 50 ml          (orders range from 30 to 80 ml)
 waitTime       = game seconds from reaching the counter until served
 iceTemp        = 0.04 °C × seconds since the ice was shaved   (0 °C when shaved, capped at 10)
 condimentMatch = clamp(100 × (requested ones added − unrequested ones added) / number requested, 0, 100)
-                 (0 when nothing was requested)
+                 (50 when nothing was requested, so R24 and R25 stay off)
 ```
 
-Condiment example: asked for durian + sagu. Adding durian only gives 50 % (partial 1.0, R24 off).
+Condiment example: asked for durian + sagu. Adding nothing gives 0 % (none 1.0, R25 fires). Adding
+durian only gives 50 % (partial 1.0, neither fires).
 Adding both gives 100 % (full 1.0, R24 fires). Adding both plus pulut gives 50 % again, because the
 unrequested pulut counts against you.
 
@@ -262,7 +276,7 @@ The game is paused while it is open. It shows:
 
 1. each input's membership functions, a dashed line at the crisp value, and a dot plus μ value
    for each term;
-2. a table of all 24 rules showing the operator working (for example `min(1, 0.67)`) and the firing
+2. a table of all 25 rules showing the operator working (for example `min(1, 0.67)`) and the firing
    strength, with fired rules highlighted;
 3. the output MFs (dashed), the clipped consequents, the aggregated shape (filled) and the
    centroid marker with its value.
@@ -284,8 +298,9 @@ Charts are drawn at at least 2× pixel density so screenshots stay sharp in a re
   * waitTime 250, gula 30, santan 40, ice 9: R1 and R4 fire (1.0), so the output is angry at **15.30**
   * a partial-membership case (R3 = 0.67, R6 = 1, R16 = 0.75, …, all neutral, so the output is
     50) and a mixed happy/neutral case checked against a brute-force centroid;
-* **R24 / condiments**: the angry case plus full condiments gives exactly 50, since angry and happy
-  are mirror images (3050 / 61), partial condiments don't fire R24, and the condimentMatch formula;
+* **R24 / R25 / condiments**: the angry case plus full condiments and the happy case with
+  forgotten condiments both give exactly 50 (mirror images, 3050 / 61); partial condiments and
+  "no request" (50) fire neither rule; and the condimentMatch formula;
 * **rule-base completeness**: all 81 term combinations fire at least one rule, and no point on a
   grid over the whole input space gives an empty output;
 * the empty-set fallback (on a small custom FIS), input clamping, config validation, the

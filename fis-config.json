@@ -692,6 +692,20 @@
         "variable": "satisfaction",
         "term": "happy"
       }
+    },
+    {
+      "id": "R25",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "none"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "angry"
+      }
     }
   ]
 }

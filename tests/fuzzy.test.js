@@ -20,11 +20,12 @@ import {
   pourAccuracy,
   iceTemperature,
   condimentMatch,
+  NO_CONDIMENT_REQUEST,
 } from '../src/fuzzy/cendolFIS.js';
 
 const strengths = (trace) => Object.fromEntries(trace.rules.map((r) => [r.id, r.strength]));
-// Condiments only matter when requested; the original cases request none (condimentMatch = 0).
-const ev = (inputs) => evaluateSatisfaction({ condimentMatch: 0, ...inputs });
+// The original cases have no condiment request: condimentMatch = 50, where R24/R25 can't fire.
+const ev = (inputs) => evaluateSatisfaction({ condimentMatch: NO_CONDIMENT_REQUEST, ...inputs });
 const firedRules = (trace) => trace.rules.filter((r) => r.strength > 0).map((r) => r.id);
 
 describe('triangle membership function', () => {
@@ -283,12 +284,30 @@ describe('full inference – hand-checked cases', () => {
     expect(t.output).toBeCloseTo(50, 10);
   });
 
+  it('R25: requested condiments missing -> angry, hand-checked against the happy case', () => {
+    // Same perfect bowl as case 1, but the customer's condiments were left out (condimentMatch = 0).
+    const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 0 });
+    expect(t.fuzzified.condimentMatch).toEqual({ none: 1, partial: 0, full: 0 });
+    expect(firedRules(t)).toEqual(['R2', 'R5', 'R25']);
+    // happy (R2, R5) and angry (R25) at strength 1 mirror each other -> 3050 / 61 = 50 exactly.
+    expect(t.output).toBeCloseTo(50, 10);
+  });
+
+  it('no condiment request (50) fires neither R24 nor R25', () => {
+    const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: NO_CONDIMENT_REQUEST });
+    expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 1, full: 0 });
+    expect(strengths(t).R24).toBe(0);
+    expect(strengths(t).R25).toBe(0);
+    expect(t.output).toBeCloseTo(2583.5 / 30.5, 6); // unchanged from case 1
+  });
+
   it('R24 lifts a good bowl but only fires when the request is fully met', () => {
     const base = { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 }; // neutral 50 (case 3)
-    expect(ev({ ...base, condimentMatch: 0 }).output).toBeCloseTo(50, 10);
     const half = ev({ ...base, condimentMatch: 50 }); // partial = 1, full = 0
     expect(half.rules.find((r) => r.id === 'R24').strength).toBe(0);
     expect(half.output).toBeCloseTo(50, 10);
+    const missing = ev({ ...base, condimentMatch: 0 }); // none = 1 -> R25 pulls it down
+    expect(missing.output).toBeLessThan(50);
     const most = ev({ ...base, condimentMatch: 70 }); // full = 0.5
     expect(most.rules.find((r) => r.id === 'R24').strength).toBeCloseTo(0.5);
     expect(most.output).toBeGreaterThan(50);
@@ -301,10 +320,10 @@ describe('full inference – hand-checked cases', () => {
 });
 
 describe('config and helpers', () => {
-  it('cendol config is valid and has 24 uniquely numbered rules', () => {
+  it('cendol config is valid and has 25 uniquely numbered rules', () => {
     expect(() => validateFIS(cendolConfig)).not.toThrow();
     expect(cendolConfig.rules.length).toBeGreaterThanOrEqual(20);
-    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 24 }, (_, i) => `R${i + 1}`));
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 25 }, (_, i) => `R${i + 1}`));
     expect(ruleToString(cendolConfig.rules[3])).toBe(
       'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
     );
@@ -315,8 +334,9 @@ describe('config and helpers', () => {
     expect(() => validateFIS(bad)).toThrow(/no term "eternal"/);
   });
   it('condimentMatch scores requested condiments that were added', () => {
-    expect(condimentMatch([], [])).toBe(0); // nothing requested -> R24 cannot fire
-    expect(condimentMatch([], ['durian'])).toBe(0);
+    expect(condimentMatch([], [])).toBe(NO_CONDIMENT_REQUEST); // nothing requested -> 50
+    expect(condimentMatch([], ['durian'])).toBe(NO_CONDIMENT_REQUEST);
+    expect(condimentMatch(['durian', 'sagu'], [])).toBe(0); // forgot them all -> R25
     expect(condimentMatch(['durian'], ['durian'])).toBe(100);
     expect(condimentMatch(['durian', 'sagu'], ['durian'])).toBe(50);
     expect(condimentMatch(['durian', 'sagu'], ['sagu', 'durian'])).toBe(100);
