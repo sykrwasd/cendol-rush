@@ -123,13 +123,21 @@ export const cendolConfig = {
     // Good bowls at different speeds
     rule('R19', 'AND', [['waitTime', 'okay'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'happy'),
     rule('R20', 'AND', [['waitTime', 'long'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'neutral'),
-    rule('R21', 'AND', [['waitTime', 'short'], ['iceTemp', 'cool'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'happy'),
+    // (R21 used to need short+cool+gula perfect+santan perfect, which R5 always covered;
+    //  it now rewards perfect santan when service is fast but the ice has started to warm.)
+    rule('R21', 'AND', [['waitTime', 'short'], ['iceTemp', 'cool'], ['santanAccuracy', 'perfect']], 'happy'),
     rule('R22', 'AND', [['waitTime', 'short'], ['iceTemp', 'icy'], ['gulaAccuracy', 'close'], ['santanAccuracy', 'perfect']], 'happy'),
     rule('R23', 'AND', [['iceTemp', 'icy'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'close']], 'happy'),
     // Condiments (durian, sagu, pulut)
     rule('R24', 'AND', [['condimentMatch', 'full']], 'happy'),
     rule('R25', 'AND', [['condimentMatch', 'none']], 'angry'),
     rule('R26', 'AND', [['condimentMatch', 'partial']], 'neutral'),
+    // Condiments combined with service quality
+    rule('R27', 'AND', [['condimentMatch', 'full'], ['waitTime', 'long']], 'neutral'),
+    rule('R28', 'AND', [['condimentMatch', 'full'], ['iceTemp', 'melted']], 'neutral'),
+    rule('R29', 'AND', [['condimentMatch', 'none'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'neutral'),
+    rule('R30', 'AND', [['condimentMatch', 'partial'], ['waitTime', 'short']], 'happy'),
+    rule('R31', 'AND', [['condimentMatch', 'partial'], ['iceTemp', 'melted']], 'angry'),
   ],
 };
 

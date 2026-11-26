@@ -55,11 +55,19 @@ Node 18 or newer is required.
 * A day lasts **3 minutes**. Customers arrive about every 11 s at opening and every 4.5 s by
   closing. If 5 people are already queuing, new arrivals walk away.
 * At the end of the day you see total earnings, average satisfaction and a star rating.
-* **Cute customer voices.** Customers chirp and talk: *"Satu cendol!"* when they reach the counter,
-  and *"Terima kasih!"*, *"Okay lah."* or *"Lambatnya!"* depending on what the FIS decided. The lines
-  use the browser's built-in speech synthesis, choosing a Malay voice if the system has one
-  (otherwise Indonesian, otherwise the default voice), with a high pitch. Turn them off with the
-  **Customer voices** checkbox on the start screen, or mute everything with `M`.
+* **Cute customer voices (Bahasa Melayu).** Customers chirp and talk: *"Satu cendol!"* when they
+  reach the counter, and *"Terima kasih!"*, *"Okay lah."* or *"Lambatnya!"* depending on what the
+  FIS decided. The lines use the browser's built-in speech synthesis with a high pitch, and **only
+  a Malay voice** (or Indonesian, which reads Malay spelling correctly). An English voice reading
+  Malay sounds wrong, so if neither is available customers only chirp. The start screen shows
+  which voice is in use.
+  * **Microsoft Edge** has Malay voices built in (*Yasmin* and *Osman*, Malaysia), so it works
+    with no setup. This is the recommended browser.
+  * **Chrome** has *Google Bahasa Indonesia*.
+  * Windows itself has no Malay voice, but you can add the **Indonesian** speech pack under
+    Settings → Time & language → Language & region.
+
+  Turn voices off with the **Customer voices** checkbox, or mute everything with `M`.
 
 ### FIS Sandbox
 
@@ -183,12 +191,17 @@ requested → `null` (not applicable).** The variable is marked `optional: true`
 | R18 | IF waitTime is okay AND santanAccuracy is close THEN satisfaction is neutral |
 | R19 | IF waitTime is okay AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is happy |
 | R20 | IF waitTime is long AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is neutral |
-| R21 | IF waitTime is short AND iceTemp is cool AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is happy |
+| R21 | IF waitTime is short AND iceTemp is cool AND santanAccuracy is perfect THEN satisfaction is happy |
 | R22 | IF waitTime is short AND iceTemp is icy AND gulaAccuracy is close AND santanAccuracy is perfect THEN satisfaction is happy |
 | R23 | IF iceTemp is icy AND gulaAccuracy is perfect AND santanAccuracy is close THEN satisfaction is happy |
 | R24 | IF condimentMatch is full THEN satisfaction is happy |
 | R25 | IF condimentMatch is none THEN satisfaction is angry |
 | R26 | IF condimentMatch is partial THEN satisfaction is neutral |
+| R27 | IF condimentMatch is full AND waitTime is long THEN satisfaction is neutral |
+| R28 | IF condimentMatch is full AND iceTemp is melted THEN satisfaction is neutral |
+| R29 | IF condimentMatch is none AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is neutral |
+| R30 | IF condimentMatch is partial AND waitTime is short THEN satisfaction is happy |
+| R31 | IF condimentMatch is partial AND iceTemp is melted THEN satisfaction is angry |
 
 R1–R9 are the original rule base. R10–R23 were added to make the rule base **complete**: with
 R1–R9 alone, some input combinations fired no rule at all (see the design notes). The new rules
@@ -202,10 +215,16 @@ fall into three groups:
 * **Good bowls at different speeds (R19–R23).** Perfect syrups make the customer happy after an
   *okay* wait but only neutral after a *long* one. Fast, nearly perfect bowls are happy.
 
+**No redundant rules.** An AND rule is *redundant* if another rule with the same consequent needs
+only some of its conditions, because min over more conditions can never beat min over fewer.
+An earlier version of R21 (short AND cool AND gula perfect AND santan perfect → happy) was
+redundant: R5 (short AND gula perfect → happy) always fired at least as strongly. R21 now needs
+only short, cool and santan perfect, so it adds something R5 doesn't. A test checks every pair
+of rules for this.
+
 **R24–R26 (condiments)**: a customer who asked for condiments and got them all is happy (R24).
 One whose condiments were all left out is angry (R25). One who got only some of them is neutral
-(R26). Each adds its consequent on top of whatever the
-other rules say, so the result is a blend:
+(R26). Each adds its consequent on top of whatever the other rules say, so the result is a blend:
 
 * R24 can lift a bad bowl but never makes it perfect. The angry case (R1 and R4 at 1) moves from
   15.3 to exactly 50 once the condiments are right.
@@ -215,10 +234,25 @@ other rules say, so the result is a blend:
 * R26 pulls a result towards the middle. The happy case with half the condiments gives **71.11**
   (the centroid of max(neutral, happy)).
 
-Both mirror-image results are exactly 50 because the *angry* and *happy* sets are mirror images
-about x = 50: (466.5 + 2583.5) / (30.5 + 30.5) = 3050 / 61 = 50.
+Both 50s are exact because *angry* and *happy* are mirror images about x = 50:
+(466.5 + 2583.5) / (30.5 + 30.5) = 3050 / 61 = 50. *Neutral* is symmetric about 50 too, so adding
+it at full strength keeps the result at 50.
 
-For the perfect, fast bowl (wait 20 s, syrups 95 %, ice 1 °C) the condiments decide the outcome:
+**R27–R31 (condiments × service)** make condiments interact with the rest of the bowl:
+
+| Rule | Situation | Effect |
+|---|---|---|
+| R27 | right condiments, long wait | neutral: toppings don't make up for the wait |
+| R28 | right condiments, melted ice | neutral: toppings on a melted bowl |
+| R29 | condiments forgotten, syrups perfect | neutral: a good bowl softens R25 a little |
+| R30 | some condiments, served fast | happy: speed makes up for a missing topping |
+| R31 | some condiments, melted ice | angry: half-done *and* melted |
+
+Example (R27): long wait (250 s), perfect syrups, icy ice, all condiments added. R2, R24 (happy)
+and R15, R20, R27 (neutral) fire, so the output is the centroid of max(neutral, happy) = **71.11**.
+
+For the perfect, fast bowl (wait 20 s, syrups 95 %, ice 1 °C) the condiments decide the outcome
+(R29 and R30 also fire in the last two rows without changing the numbers):
 
 | Condiments | condimentMatch | Extra rule | Satisfaction |
 |---|---|---|---|
@@ -235,7 +269,7 @@ membership 0 in every term, so rules that need it simply don't fire.
 
 Each of the 3⁴ = 81 combinations of the four original inputs' terms fires at least one rule (among
 R1–R23) whatever condimentMatch is (including n/a), so condimentMatch can only add to the result
-(through R24–R26), never leave it empty. Every value is also covered: each input's terms overlap across its universe, so every crisp
+(through R24–R31), never leave it empty. Every value is also covered: each input's terms overlap across its universe, so every crisp
 value belongs to at least one term with μ > 0, and that term combination's rule then fires. The
 tests check all 81 combinations and a grid over the whole input space.
 
@@ -298,7 +332,7 @@ The game is paused while it is open. It shows:
 
 1. each input's membership functions, a dashed line at the crisp value, and a dot plus μ value
    for each term;
-2. a table of all 26 rules showing the operator working (for example `min(1, 0.67)`) and the firing
+2. a table of all 31 rules showing the operator working (for example `min(1, 0.67)`) and the firing
    strength, with fired rules highlighted;
 3. the output MFs (dashed), the clipped consequents, the aggregated shape (filled) and the
    centroid marker with its value.
@@ -320,6 +354,8 @@ Charts are drawn at at least 2× pixel density so screenshots stay sharp in a re
   * waitTime 250, gula 30, santan 40, ice 9: R1 and R4 fire (1.0), so the output is angry at **15.30**
   * a partial-membership case (R3 = 0.67, R6 = 1, R16 = 0.75, …, all neutral, so the output is
     50) and a mixed happy/neutral case checked against a brute-force centroid;
+* **no redundant rules**: no rule is subsumed by a more general rule with the same consequent;
+* **R27 and R31**: R27 hand-checked against a brute-force centroid (71.11); R31 lowers the score;
 * **R24–R26 / condiments**: the angry case plus full condiments and the happy case with
   forgotten condiments both give exactly 50 (mirror images, 3050 / 61); half the condiments fires
   R26 (checked against a brute-force centroid); "no request" (`null`) fires none of them; only

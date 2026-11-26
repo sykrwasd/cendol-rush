@@ -619,10 +619,6 @@
           "term": "cool"
         },
         {
-          "variable": "gulaAccuracy",
-          "term": "perfect"
-        },
-        {
           "variable": "santanAccuracy",
           "term": "perfect"
         }
@@ -720,6 +716,100 @@
       "consequent": {
         "variable": "satisfaction",
         "term": "neutral"
+      }
+    },
+    {
+      "id": "R27",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "full"
+        },
+        {
+          "variable": "waitTime",
+          "term": "long"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R28",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "full"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "melted"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R29",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "none"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "perfect"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R30",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "partial"
+        },
+        {
+          "variable": "waitTime",
+          "term": "short"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
+    },
+    {
+      "id": "R31",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "partial"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "melted"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "angry"
       }
     }
   ]

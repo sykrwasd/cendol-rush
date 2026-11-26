@@ -279,9 +279,11 @@ describe('full inference – hand-checked cases', () => {
     // Same bad bowl as case 2, but every requested condiment was added (condimentMatch = 100).
     const t = ev({ waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 100 });
     expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 0, full: 1 });
-    expect(firedRules(t)).toEqual(['R1', 'R4', 'R24']);
-    // angry (0,0,20,40) and happy (60,80,100,100) both at strength 1 are mirror images
-    // about x = 50, so Σx·μ / Σμ = (466.5 + 2583.5) / (30.5 + 30.5) = 3050 / 61 = 50 exactly.
+    // R27 (full AND long) and R28 (full AND melted) add neutral: right condiments, poor service
+    expect(firedRules(t)).toEqual(['R1', 'R4', 'R24', 'R27', 'R28']);
+    expect(t.termActivation).toEqual({ angry: 1, neutral: 1, happy: 1 });
+    // angry (0,0,20,40) and happy (60,80,100,100) are mirror images about x = 50 and neutral
+    // (30,50,70) is symmetric about 50, so with all three at strength 1 the centroid is exactly 50.
     expect(t.output).toBeCloseTo(50, 10);
   });
 
@@ -289,8 +291,10 @@ describe('full inference – hand-checked cases', () => {
     // Same perfect bowl as case 1, but the customer's condiments were left out (condimentMatch = 0).
     const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 0 });
     expect(t.fuzzified.condimentMatch).toEqual({ none: 1, partial: 0, full: 0 });
-    expect(firedRules(t)).toEqual(['R2', 'R5', 'R25']);
-    // happy (R2, R5) and angry (R25) at strength 1 mirror each other -> 3050 / 61 = 50 exactly.
+    // R29 (none AND both syrups perfect -> neutral) also fires: "good bowl, but where's my durian?"
+    expect(firedRules(t)).toEqual(['R2', 'R5', 'R25', 'R29']);
+    // happy (R2, R5) and angry (R25) at strength 1 mirror each other, and neutral is symmetric
+    // about 50 too, so the centroid stays at exactly 50.
     expect(t.output).toBeCloseTo(50, 10);
   });
 
@@ -307,7 +311,7 @@ describe('full inference – hand-checked cases', () => {
   it('R26: half the requested condiments -> neutral, blended with the happy case', () => {
     const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 50 });
     expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 1, full: 0 });
-    expect(firedRules(t)).toEqual(['R2', 'R5', 'R26']);
+    expect(firedRules(t)).toEqual(['R2', 'R5', 'R26', 'R30']); // R30: partial AND short -> happy
     // Aggregated set = max(neutral, happy) at full strength: brute-force centroid
     let num = 0;
     let den = 0;
@@ -320,6 +324,30 @@ describe('full inference – hand-checked cases', () => {
     // sits between "forgot them all" (R25, 50) and "all added" (R24, 84.7)
     expect(t.output).toBeGreaterThan(50);
     expect(t.output).toBeLessThan(84.7);
+  });
+
+  it('R27: condiments right but a long wait -> blend of happy and neutral', () => {
+    // Long wait, perfect syrups, icy ice, all condiments added
+    const t = ev({ waitTime: 250, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 100 });
+    expect(firedRules(t)).toEqual(['R2', 'R15', 'R20', 'R24', 'R27']);
+    expect(t.termActivation).toEqual({ angry: 0, neutral: 1, happy: 1 });
+    // Aggregated set = max(neutral, happy): same shape as case 4
+    let num = 0;
+    let den = 0;
+    for (let x = 0; x <= 100; x++) {
+      const mu = Math.max(triangle(x, [30, 50, 70]), trapezoid(x, [60, 80, 100, 100]));
+      num += x * mu;
+      den += mu;
+    }
+    expect(t.output).toBeCloseTo(num / den, 10); // 71.11
+  });
+
+  it('R31: half the condiments on melted ice -> angry pulls the score down', () => {
+    const base = { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 };
+    const none = ev({ ...base, condimentMatch: null });
+    const half = ev({ ...base, condimentMatch: 50 });
+    expect(strengths(half).R31).toBe(1);
+    expect(half.output).toBeLessThan(none.output);
   });
 
   it('R24 lifts a good bowl but only fires when the request is fully met', () => {
@@ -347,13 +375,31 @@ describe('full inference – hand-checked cases', () => {
 });
 
 describe('config and helpers', () => {
-  it('cendol config is valid and has 26 uniquely numbered rules', () => {
+  it('cendol config is valid and has 31 uniquely numbered rules', () => {
     expect(() => validateFIS(cendolConfig)).not.toThrow();
     expect(cendolConfig.rules.length).toBeGreaterThanOrEqual(20);
-    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 26 }, (_, i) => `R${i + 1}`));
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 31 }, (_, i) => `R${i + 1}`));
     expect(ruleToString(cendolConfig.rules[3])).toBe(
       'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
     );
+  });
+  it('no rule is redundant (subsumed by a more general rule with the same consequent)', () => {
+    // AND rule A is redundant if another rule B with the same consequent needs only a subset of
+    // A's conditions: min over more conditions can never beat min over fewer, so B >= A always.
+    // An OR rule B makes A redundant if A needs any one of B's conditions.
+    const key = (a) => `${a.variable}.${a.term}`;
+    const redundant = [];
+    for (const a of cendolConfig.rules) {
+      if (a.operator !== 'AND') continue;
+      const aSet = new Set(a.antecedents.map(key));
+      for (const b of cendolConfig.rules) {
+        if (a === b || a.consequent.term !== b.consequent.term) continue;
+        const bKeys = b.antecedents.map(key);
+        const subsumes = b.operator === 'AND' ? bKeys.every((k) => aSet.has(k)) : bKeys.some((k) => aSet.has(k));
+        if (subsumes) redundant.push(`${a.id} is covered by ${b.id}`);
+      }
+    }
+    expect(redundant).toEqual([]);
   });
   it('rejects a rule that references an unknown term', () => {
     const bad = structuredClone(cendolConfig);

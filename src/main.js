@@ -57,6 +57,16 @@ const syncAutoPanel = (v) => {
 $('opt-autopanel').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 $('opt-autopanel-2').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 $('opt-voices').addEventListener('change', (e) => sfx.setVoices(e.target.checked));
+sfx.onVoiceChange((info) => {
+  const el = $('voice-status');
+  if (!info.supported) el.textContent = 'This browser has no speech, so customers only chirp.';
+  else if (info.voice) el.innerHTML = `Voice: <b>${info.voice.name}</b> (${info.voice.lang})`;
+  else if (!info.loaded) el.textContent = 'Looking for a Malay voice…';
+  else
+    el.innerHTML =
+      'No Malay voice in this browser, so customers only chirp. For spoken Malay, open the game in ' +
+      '<b>Microsoft Edge</b> (Yasmin / Osman voices) or <b>Chrome</b> (Google Bahasa Indonesia).';
+});
 
 let paused = false;
 let mode = 'menu'; // menu | sandbox | playing | ended

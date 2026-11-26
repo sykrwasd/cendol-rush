@@ -68,20 +68,47 @@ const LINES = {
 // babble pitch contour per mood: [start Hz, step Hz] for each syllable
 const BABBLE = { arrive: [700, 60], happy: [760, 90], neutral: [560, 0], angry: [420, -45], walkaway: [480, -30], end: [700, 70] };
 
+// Only Malay voices are used, falling back to Indonesian (same spelling, close pronunciation).
+// An English voice reading Malay sounds wrong, so without one of these the customers only chirp.
+//  - Microsoft Edge: "Microsoft Yasmin/Osman Online (Natural) - Malay (Malaysia)", no install needed
+//  - Chrome: "Google Bahasa Indonesia"
+//  - Windows: install the Indonesian speech pack ("Microsoft Andika")
 let voice = null;
 let voicesLoaded = false;
+const voiceListeners = new Set();
+
+function voiceScore(v) {
+  const malay = /^ms/i.test(v.lang);
+  const indo = /^id/i.test(v.lang);
+  if (!malay && !indo) return -1;
+  let score = malay ? 100 : 50;
+  if (/natural|online|google/i.test(v.name)) score += 20; // nicer neural/online voices
+  if (/yasmin/i.test(v.name)) score += 5; // female voice suits the high, cute pitch
+  return score;
+}
+
 function pickVoice() {
   const synth = window.speechSynthesis;
   if (!synth) return;
   const vs = synth.getVoices();
   if (!vs.length) return;
   voicesLoaded = true;
-  // Malay first, then Indonesian (pronounces Malay well), else the default voice.
-  voice = vs.find((v) => /^ms/i.test(v.lang)) || vs.find((v) => /^id/i.test(v.lang)) || null;
+  const best = vs.map((v) => [voiceScore(v), v]).filter(([sc]) => sc >= 0).sort((a, b) => b[0] - a[0])[0];
+  voice = best ? best[1] : null;
+  voiceListeners.forEach((fn) => fn(voiceInfo()));
 }
+
+/** Which voice the customers speak with, for the start-screen status line. */
+function voiceInfo() {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return { supported: false, voice: null };
+  return { supported: true, loaded: voicesLoaded, voice: voice ? { name: voice.name, lang: voice.lang } : null };
+}
+
 if (typeof window !== 'undefined' && window.speechSynthesis) {
   pickVoice();
   window.speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+  // some browsers fill the list late without firing the event
+  setTimeout(pickVoice, 1000);
 }
 
 function babble(mood) {
@@ -101,12 +128,13 @@ function say(mood, { interrupt = true } = {}) {
   const synth = window.speechSynthesis;
   if (!synth || !voicesOn) return;
   if (!voicesLoaded) pickVoice();
+  if (!voice) return; // no Malay/Indonesian voice: chirp only, never an English accent
   if (synth.speaking && !interrupt) return; // don't talk over a more important line
   if (interrupt) synth.cancel();
   const lines = LINES[mood] ?? LINES.neutral;
   const u = new SpeechSynthesisUtterance(lines[Math.floor(Math.random() * lines.length)]);
-  if (voice) u.voice = voice;
-  u.lang = voice?.lang ?? 'ms-MY';
+  u.voice = voice;
+  u.lang = voice.lang;
   u.pitch = mood === 'angry' ? 1.4 : 1.9; // high and squeaky = cute
   u.rate = mood === 'angry' ? 1.25 : 1.1;
   u.volume = 0.9;
@@ -128,6 +156,12 @@ export const sfx = {
     if (!on) window.speechSynthesis?.cancel();
   },
   hush: () => window.speechSynthesis?.cancel(),
+  voiceInfo,
+  /** Call fn(voiceInfo) now and whenever the voice list changes. */
+  onVoiceChange: (fn) => {
+    voiceListeners.add(fn);
+    fn(voiceInfo());
+  },
   click: () => tone(660, 0.06, 'triangle', 0.08),
   error: () => tone(180, 0.15, 'square', 0.05),
   shave: () => noise(1.1, 3500, 0.1),
