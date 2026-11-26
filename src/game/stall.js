@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mesh, COLORS } from './scene.js';
 
 export const COUNTER_TOP = 1.06;
-const BOWL_POS = new THREE.Vector3(0, COUNTER_TOP, -0.1);
+const BOWL_POS = new THREE.Vector3(0, COUNTER_TOP, 0.05);
 const MAX_ML = 100;
 
 function signTexture() {
@@ -216,6 +216,75 @@ function buildJug(bodyColor, label, labelBg, labelFg, liquidColor, action) {
   return pivot;
 }
 
+// ---------- condiments: durian, sagu, pulut ----------
+const TOPPING_MATS = {
+  durian: () => new THREE.MeshStandardMaterial({ color: 0xf0c93c, roughness: 0.55, flatShading: true }),
+  sagu: () => new THREE.MeshStandardMaterial({ color: 0xe3f0f0, roughness: 0.08, transparent: true, opacity: 0.85 }),
+  pulut: () => new THREE.MeshStandardMaterial({ color: 0xf7f2e6, roughness: 0.9, flatShading: true }),
+};
+
+/** A small cluster of one topping; `scale` 1 for the bowl, bigger for the dishes. */
+function toppingCluster(kind, scale = 1, count = 1) {
+  const g = new THREE.Group();
+  const mat = TOPPING_MATS[kind]();
+  for (let n = 0; n < count; n++) {
+    const off = new THREE.Vector3((Math.random() - 0.5) * 0.09, n * 0.004, (Math.random() - 0.5) * 0.09).multiplyScalar(count > 1 ? 1 : 0);
+    if (kind === 'durian') {
+      // creamy yellow flesh lobes
+      for (let i = 0; i < 2; i++) {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 0), mat);
+        m.scale.set(1.35, 0.8, 1);
+        m.position.set(off.x + i * 0.035, off.y + 0.015, off.z + i * 0.01);
+        m.rotation.y = Math.random() * 3;
+        m.castShadow = true;
+        g.add(m);
+      }
+    } else if (kind === 'sagu') {
+      // translucent pearls
+      for (let i = 0; i < 9; i++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat);
+        const a = (i / 9) * Math.PI * 2;
+        m.position.set(off.x + Math.cos(a) * 0.03 * (i % 2 ? 1 : 0.4), off.y + 0.012 + (i % 3) * 0.008, off.z + Math.sin(a) * 0.03 * (i % 2 ? 1 : 0.4));
+        g.add(m);
+      }
+    } else {
+      // sticky glutinous rice clump with a few loose grains
+      const clump = new THREE.Mesh(new THREE.DodecahedronGeometry(0.045, 0), mat);
+      clump.scale.set(1.1, 0.7, 1);
+      clump.position.set(off.x, off.y + 0.02, off.z);
+      clump.castShadow = true;
+      g.add(clump);
+      for (let i = 0; i < 5; i++) {
+        const grain = new THREE.Mesh(new THREE.CapsuleGeometry(0.006, 0.012, 2, 4), mat);
+        grain.position.set(off.x + (Math.random() - 0.5) * 0.09, off.y + 0.012, off.z + (Math.random() - 0.5) * 0.09);
+        grain.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        g.add(grain);
+      }
+    }
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+/** A shallow dish holding one condiment; clicking it toggles that condiment. */
+function buildCondimentDish(kind, label) {
+  const g = new THREE.Group();
+  const dish = mesh(new THREE.CylinderGeometry(0.12, 0.1, 0.05, 18, 1, true), 0xfafafa, { mat: { side: THREE.DoubleSide } });
+  dish.position.y = 0.025;
+  const base = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.01, 18), 0xfafafa);
+  const rim = mesh(new THREE.TorusGeometry(0.12, 0.006, 5, 24), 0x6fa8d6, { cast: false });
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.05;
+  const pile = toppingCluster(kind, 1.4, 3);
+  pile.position.y = 0.0;
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.075), new THREE.MeshStandardMaterial({ map: labelTexture(label, '#fff8e6', '#6b3a1e') }));
+  tag.position.set(0, 0.03, -0.125);
+  tag.rotation.y = Math.PI; // face the camera
+  g.add(dish, base, rim, pile, tag);
+  g.userData = { action: kind };
+  return g;
+}
+
 function buildBowl() {
   const g = new THREE.Group();
   const profile = [
@@ -274,7 +343,18 @@ function buildBowl() {
   jelly.visible = false;
   g.add(jelly);
 
-  g.userData = { action: 'serve', ice, santan, gula, jelly };
+  // Condiment toppings sitting on the mound
+  const toppings = {};
+  ['durian', 'sagu', 'pulut'].forEach((kind, i) => {
+    const t = toppingCluster(kind, 1);
+    const a = (i / 3) * Math.PI * 2 + 0.6;
+    t.position.set(Math.cos(a) * 0.08, 0.28, Math.sin(a) * 0.08);
+    t.visible = false;
+    g.add(t);
+    toppings[kind] = t;
+  });
+
+  g.userData = { action: 'serve', ice, santan, gula, jelly, toppings };
   return g;
 }
 
@@ -300,7 +380,16 @@ export function createStall(scene) {
     j.rotation.y = Math.PI; // spout points at the bowl (+x)
     group.add(j.userData.stream);
   }
-  group.add(shaver, jellyTub, bowl, santanJug, gulaJug);
+  const dishes = [
+    ['durian', 'DURIAN', 0.5],
+    ['sagu', 'SAGU', 0],
+    ['pulut', 'PULUT', -0.5],
+  ].map(([kind, label, x]) => {
+    const d = buildCondimentDish(kind, label);
+    d.position.set(x, COUNTER_TOP, -0.33);
+    return d;
+  });
+  group.add(shaver, jellyTub, bowl, santanJug, gulaJug, ...dishes);
 
   // Shaved-ice particles flying from the shaver to the bowl
   const snowGeo = new THREE.SphereGeometry(0.018, 5, 4);
@@ -361,6 +450,13 @@ export function createStall(scene) {
     const gFrac = Math.min(1, b.gula / MAX_ML);
     gula.scale.set(1, 0.6 + gFrac * 0.5, 1);
     gula.material.opacity = 0.35 + gFrac * 0.6;
+
+    // toppings ride on top of the (melting) mound
+    const top = 0.1 + 0.2 * Math.max(0.001, iceGrow * (1 - melt * 0.55));
+    for (const [kind, t] of Object.entries(bowl.userData.toppings)) {
+      t.visible = b.hasIce && b.condiments.includes(kind);
+      t.position.y = top;
+    }
   }
 
   function placeStream(jug) {
@@ -427,7 +523,7 @@ export function createStall(scene) {
     }
 
     // Hover feedback for the other tools
-    for (const obj of [shaver, jellyTub, bowl]) {
+    for (const obj of [shaver, jellyTub, bowl, ...dishes]) {
       const s = anim.hover === obj ? 1.05 : 1;
       obj.scale.lerp(new THREE.Vector3(s, s, s), 1 - Math.exp(-dt * 15));
     }
@@ -438,7 +534,7 @@ export function createStall(scene) {
 
   return {
     group,
-    pickables: [shaver, jellyTub, santanJug, gulaJug, bowl],
+    pickables: [shaver, jellyTub, santanJug, gulaJug, bowl, ...dishes],
     bowlPosition: BOWL_POS.clone(),
     setBowl,
     update,

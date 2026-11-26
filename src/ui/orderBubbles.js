@@ -2,7 +2,7 @@
  * HTML order bubbles and reaction pop-ups that follow customers in 3D.
  */
 import * as THREE from 'three';
-import { describeOrder } from '../game/customers.js';
+import { describeOrder, CONDIMENT_INFO } from '../game/customers.js';
 
 
 const BAR_MAX = 100; // bars are drawn on a 0–100 ml scale (same as the pour meters)
@@ -28,12 +28,18 @@ export class OrderBubbles {
   add(customer) {
     const el = document.createElement('div');
     el.className = 'bubble';
-    const { gula, santan } = customer.order;
+    const { gula, santan, condiments } = customer.order;
+    const extras = condiments.length
+      ? `<div class="bubble-cond">+ ${condiments
+          .map((c) => `<span style="--c:${CONDIMENT_INFO[c].color}">${CONDIMENT_INFO[c].label}</span>`)
+          .join('')}</div>`
+      : '';
     el.innerHTML = `
       <div class="bubble-head"><span class="slot">${customer.slot + 1}</span><span class="wait">0s</span></div>
       <div class="bubble-desc">${describeOrder(customer.order)}</div>
       <div class="obar gula"><b>🍯</b><div class="obar-track"><i style="width:${(gula / BAR_MAX) * 100}%"></i></div><span>${gula}ml</span></div>
-      <div class="obar santan"><b>🥥</b><div class="obar-track"><i style="width:${(santan / BAR_MAX) * 100}%"></i></div><span>${santan}ml</span></div>`;
+      <div class="obar santan"><b>🥥</b><div class="obar-track"><i style="width:${(santan / BAR_MAX) * 100}%"></i></div><span>${santan}ml</span></div>
+      ${extras}`;
     el.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       this.onSelect(customer);

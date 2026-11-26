@@ -1,8 +1,9 @@
 # 🍧 Cendol Rush
 
 A browser game for the **Fuzzy Logic Systems** course. You run a Malaysian cendol stall:
-customers queue up, each orders a cendol with their own gula melaka and santan levels, and you
-shave the ice, add the jelly, pour the santan and gula, and serve. A **Mamdani fuzzy inference
+customers queue up, each orders a cendol with their own gula melaka and santan levels (and
+sometimes durian, sagu or pulut on top), and you shave the ice, add the jelly, pour the santan and
+gula, add any condiments, and serve. A **Mamdani fuzzy inference
 system (FIS)** turns each serving into a satisfaction score from 0 to 100. That score sets the
 customer's tip, their reaction and the stall's rating.
 
@@ -34,6 +35,7 @@ Node 18 or newer is required.
 | Add cendol jelly | `W` | click the jelly tub |
 | Pour santan (hold) | hold `E` | hold the santan jug or the button |
 | Pour gula melaka (hold) | hold `R` | hold the gula jug or the button |
+| Add / remove condiment | `D` durian · `S` sagu · `A` pulut | click the dish in front of the bowl, or its button |
 | Serve | `Space` | click the bowl |
 | Discard bowl | `X` | **Discard** button |
 | Fuzzy explanation panel | `F` | **Fuzzy** button |
@@ -43,6 +45,9 @@ Node 18 or newer is required.
 * Each order asks for **30–80 ml** of gula and of santan. The bubble shows the order in words
   (*"Kurang manis, lebih santan"*) and as bars. The pour meters show a red marker at the target.
 * Syrup pours at 25 ml/s. Let go at the marker.
+* Some customers also want **condiments**: durian, sagu or pulut (none 45 % of the time, one 35 %,
+  two 20 %). Their bubble lists them and the matching buttons are marked *wanted*. Condiment keys
+  toggle, so pressing one again takes it back out. Add them any time after the ice is shaved.
 * Shaved ice starts at 0 °C and warms by **0.04 °C per second** until you serve it. Customers also
   dislike waiting, so speed and quality are linked.
 * A day lasts **3 minutes**. Customers arrive about every 11 s at opening and every 4.5 s by
@@ -51,7 +56,7 @@ Node 18 or newer is required.
 
 ### FIS Sandbox
 
-On the start screen, **FIS Sandbox** opens four sliders for the four inputs. The FIS runs live
+On the start screen, **FIS Sandbox** opens five sliders for the five inputs. The FIS runs live
 as you move them and the full explanation panel updates underneath. Preset buttons load the
 hand-checked test cases, so the fuzzy logic can be checked without playing.
 
@@ -125,6 +130,15 @@ Triangles are written as (a, b, c) and trapezoids as (a, b, c, d).
 | cool | triangle (3, 5, 7) |
 | melted | trapezoid (6, 8, 10, 10) |
 
+**condimentMatch**: how much of the requested condiments (durian, sagu, pulut) was added,
+universe 0–100 %
+
+| Term | MF |
+|---|---|
+| none | trapezoid (0, 0, 20, 40) |
+| partial | triangle (20, 50, 80) |
+| full | trapezoid (60, 80, 100, 100) |
+
 ### Output variable
 
 **satisfaction**: universe 0–100
@@ -162,6 +176,7 @@ Triangles are written as (a, b, c) and trapezoids as (a, b, c, d).
 | R21 | IF waitTime is short AND iceTemp is cool AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is happy |
 | R22 | IF waitTime is short AND iceTemp is icy AND gulaAccuracy is close AND santanAccuracy is perfect THEN satisfaction is happy |
 | R23 | IF iceTemp is icy AND gulaAccuracy is perfect AND santanAccuracy is close THEN satisfaction is happy |
+| R24 | IF condimentMatch is full THEN satisfaction is happy |
 
 R1–R9 are the original rule base. R10–R23 were added to make the rule base **complete**: with
 R1–R9 alone, some input combinations fired no rule at all (see the design notes). The new rules
@@ -175,10 +190,18 @@ fall into three groups:
 * **Good bowls at different speeds (R19–R23).** Perfect syrups make the customer happy after an
   *okay* wait but only neutral after a *long* one. Fast, nearly perfect bowls are happy.
 
-Each of the 3⁴ = 81 combinations of input terms fires at least one rule. Every value is also
-covered: each input's terms overlap across its universe, so every crisp value belongs to at least
-one term with μ > 0, and that term combination's rule then fires. The tests check all 81
-combinations and a grid over the whole input space.
+**R24 (condiments)**: if the customer asked for condiments and got them, they are happy. R24 adds
+a *happy* consequent on top of whatever the other rules say, so the result is a blend. It can lift
+a bad bowl but never makes it perfect: the angry case below (R1 and R4 at 1) moves from 15.3 to
+exactly 50 once the condiments are right. R24 only fires when *full* has μ > 0, i.e.
+condimentMatch above 60 %. Getting one of two requested condiments (50 %) earns nothing, and with
+no request the input is 0 so R24 stays off.
+
+Each of the 3⁴ = 81 combinations of the four original inputs' terms fires at least one rule (among
+R1–R23) whatever condimentMatch is, so condimentMatch can only add to the result, never leave it
+empty. Every value is also covered: each input's terms overlap across its universe, so every crisp
+value belongs to at least one term with μ > 0, and that term combination's rule then fires. The
+tests check all 81 combinations and a grid over the whole input space.
 
 ### From gameplay to crisp inputs
 
@@ -188,7 +211,13 @@ santanAccuracy = same formula for santan
 ordered_max_range = 80 − 30 = 50 ml          (orders range from 30 to 80 ml)
 waitTime       = game seconds from reaching the counter until served
 iceTemp        = 0.04 °C × seconds since the ice was shaved   (0 °C when shaved, capped at 10)
+condimentMatch = clamp(100 × (requested ones added − unrequested ones added) / number requested, 0, 100)
+                 (0 when nothing was requested)
 ```
+
+Condiment example: asked for durian + sagu. Adding durian only gives 50 % (partial 1.0, R24 off).
+Adding both gives 100 % (full 1.0, R24 fires). Adding both plus pulut gives 50 % again, because the
+unrequested pulut counts against you.
 
 Example: ordered 50 ml, poured 55 ml, so accuracy = 100 − 5/50 × 100 = **90 %** (close 0.0,
 perfect 0.67).
@@ -233,7 +262,7 @@ The game is paused while it is open. It shows:
 
 1. each input's membership functions, a dashed line at the crisp value, and a dot plus μ value
    for each term;
-2. a table of all 23 rules showing the operator working (for example `min(1, 0.67)`) and the firing
+2. a table of all 24 rules showing the operator working (for example `min(1, 0.67)`) and the firing
    strength, with fired rules highlighted;
 3. the output MFs (dashed), the clipped consequents, the aggregated shape (filled) and the
    centroid marker with its value.
@@ -255,6 +284,8 @@ Charts are drawn at at least 2× pixel density so screenshots stay sharp in a re
   * waitTime 250, gula 30, santan 40, ice 9: R1 and R4 fire (1.0), so the output is angry at **15.30**
   * a partial-membership case (R3 = 0.67, R6 = 1, R16 = 0.75, …, all neutral, so the output is
     50) and a mixed happy/neutral case checked against a brute-force centroid;
+* **R24 / condiments**: the angry case plus full condiments gives exactly 50, since angry and happy
+  are mirror images (3050 / 61), partial condiments don't fire R24, and the condimentMatch formula;
 * **rule-base completeness**: all 81 term combinations fire at least one rule, and no point on a
   grid over the whole input space gives an empty output;
 * the empty-set fallback (on a small custom FIS), input clamping, config validation, the

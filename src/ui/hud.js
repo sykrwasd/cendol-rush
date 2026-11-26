@@ -73,6 +73,10 @@ export class HUD {
       b.disabled = !enabled[a];
       b.classList.toggle('next', a === next);
       b.classList.toggle('active', !!holding[a]);
+      if (b.classList.contains('cond')) {
+        b.classList.toggle('want', !!order?.condiments.includes(a)); // requested by the selected customer
+        b.classList.toggle('on', bowl.condiments.includes(a)); // already in the bowl
+      }
     }
   }
 

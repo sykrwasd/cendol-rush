@@ -153,6 +153,42 @@
           ]
         }
       }
+    },
+    "condimentMatch": {
+      "label": "Condiments added on request",
+      "unit": "%",
+      "range": [
+        0,
+        100
+      ],
+      "terms": {
+        "none": {
+          "type": "trapezoid",
+          "params": [
+            0,
+            0,
+            20,
+            40
+          ]
+        },
+        "partial": {
+          "type": "triangle",
+          "params": [
+            20,
+            50,
+            80
+          ]
+        },
+        "full": {
+          "type": "trapezoid",
+          "params": [
+            60,
+            80,
+            100,
+            100
+          ]
+        }
+      }
     }
   },
   "output": {
@@ -636,6 +672,20 @@
         {
           "variable": "santanAccuracy",
           "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
+    },
+    {
+      "id": "R24",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "condimentMatch",
+          "term": "full"
         }
       ],
       "consequent": {

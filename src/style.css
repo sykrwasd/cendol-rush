@@ -111,6 +111,8 @@ kbd {
 .obar-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
 .obar.gula i { background: linear-gradient(90deg, var(--gula-light), var(--gula)); }
 .obar.santan i { background: linear-gradient(90deg, #fffaf0, #e2cf9e); border-right: 2px solid #b79d5f; }
+.bubble-cond { display: flex; gap: 4px; align-items: center; margin-top: 4px; font-weight: bold; color: var(--gula); }
+.bubble-cond span { background: var(--c); border: 1px solid #c9b790; border-radius: 6px; padding: 0 6px; color: var(--ink); }
 .obar span { text-align: right; font-variant-numeric: tabular-nums; }
 
 .reaction {
@@ -156,6 +158,15 @@ kbd {
 .act.next { border-color: var(--pandan); box-shadow: 0 4px 0 var(--pandan-dark); animation: pulse 1.2s ease-in-out infinite; }
 .act.active { transform: translateY(3px); box-shadow: 0 1px 0 var(--santan-dark); background: #fff1c9; }
 .act.serve.next { background: #e8f5dc; }
+.act-group { display: flex; gap: 4px; padding: 3px; border-radius: 16px; background: rgba(255,250,236,.55); }
+.act.cond { min-width: 72px; padding: 6px 8px; }
+.act.cond .swatch { width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid #c9b790; margin: 1px 0 2px; }
+.act.cond.want { border-color: var(--amber); }
+.act.cond.want::after { content: 'wanted'; font-size: 9px; color: var(--amber); text-transform: uppercase; letter-spacing: .5px; }
+.act.cond.on { background: #e8f5dc; border-color: var(--pandan); }
+.act.cond.on .swatch { box-shadow: 0 0 0 3px var(--pandan-light); }
+.act.cond.on::before { content: '✓'; position: absolute; margin: -4px 0 0 46px; color: var(--pandan-dark); font-size: 14px; }
+.act { position: relative; }
 @keyframes pulse { 50% { box-shadow: 0 4px 0 var(--pandan-dark), 0 0 0 5px rgba(78,143,58,.25); } }
 
 #toast {
@@ -231,6 +242,7 @@ kbd {
   .fz-inputs { grid-template-columns: 1fr; }
   .act { min-width: 74px; font-size: 11px; padding: 4px 6px; }
   .act-ico { font-size: 18px; }
+  .act.cond { min-width: 56px; }
   .meter { width: 130px; }
   .fz-rules th:nth-child(4), .fz-rules td:nth-child(4) { display: none; }
 }

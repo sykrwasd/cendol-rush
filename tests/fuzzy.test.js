@@ -19,9 +19,12 @@ import {
   evaluateSatisfaction,
   pourAccuracy,
   iceTemperature,
+  condimentMatch,
 } from '../src/fuzzy/cendolFIS.js';
 
 const strengths = (trace) => Object.fromEntries(trace.rules.map((r) => [r.id, r.strength]));
+// Condiments only matter when requested; the original cases request none (condimentMatch = 0).
+const ev = (inputs) => evaluateSatisfaction({ condimentMatch: 0, ...inputs });
 const firedRules = (trace) => trace.rules.filter((r) => r.strength > 0).map((r) => r.id);
 
 describe('triangle membership function', () => {
@@ -152,7 +155,7 @@ describe('implication, aggregation and centroid', () => {
 
 describe('full inference – hand-checked cases', () => {
   it('case 1: wait 20 s, gula 95 %, santan 95 %, ice 1 °C  ->  clearly happy', () => {
-    const t = evaluateSatisfaction({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 });
+    const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 });
     // Fuzzification
     expect(t.fuzzified.waitTime).toEqual({ short: 1, okay: 0, long: 0 });
     expect(t.fuzzified.gulaAccuracy).toEqual({ off: 0, close: 0, perfect: 1 });
@@ -171,7 +174,7 @@ describe('full inference – hand-checked cases', () => {
   });
 
   it('case 2: wait 250 s, gula 30 %, santan 40 %, ice 9 °C  ->  clearly angry', () => {
-    const t = evaluateSatisfaction({ waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9 });
+    const t = ev({ waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9 });
     expect(t.fuzzified.waitTime.long).toBe(1);
     expect(t.fuzzified.gulaAccuracy.off).toBe(1);
     expect(t.fuzzified.santanAccuracy.off).toBe(1); // 40 is the end of the plateau
@@ -189,7 +192,7 @@ describe('full inference – hand-checked cases', () => {
   });
 
   it('case 3: partial memberships – wait 100 s, gula 75 %, santan 70 %, ice 5 °C -> neutral 50', () => {
-    const t = evaluateSatisfaction({ waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 });
+    const t = ev({ waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 });
     const s = strengths(t);
     expect(s.R3).toBeCloseTo(2 / 3); // min(close=0.75, okay=0.667)
     expect(s.R6).toBe(1); // min(cool=1, close=1)
@@ -200,7 +203,7 @@ describe('full inference – hand-checked cases', () => {
   });
 
   it('case 4: mixed consequents – fast but melted ice blends happy and neutral', () => {
-    const t = evaluateSatisfaction({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 });
+    const t = ev({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 });
     const s = strengths(t);
     expect(s.R5).toBe(1); // short AND gula perfect -> happy
     expect(s.R8).toBe(1); // melted AND gula perfect -> neutral
@@ -223,7 +226,7 @@ describe('full inference – hand-checked cases', () => {
   it('the former rule-base gap is now covered: perfect syrups, okay wait, cool ice', () => {
     // With only R1–R9 no rule fired here. R14 (okay AND cool -> neutral) and
     // R19 (okay AND perfect AND perfect -> happy) now cover it.
-    const t = evaluateSatisfaction({ waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 });
+    const t = ev({ waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 });
     expect(t.fired).toBe(true);
     expect(firedRules(t)).toEqual(['R14', 'R19']);
     expect(t.output).toBeGreaterThan(50);
@@ -254,7 +257,7 @@ describe('full inference – hand-checked cases', () => {
       for (const [g, gv] of Object.entries(core.gulaAccuracy))
         for (const [s, sv] of Object.entries(core.santanAccuracy))
           for (const [i, iv] of Object.entries(core.iceTemp)) {
-            const t = evaluateSatisfaction({ waitTime: wv, gulaAccuracy: gv, santanAccuracy: sv, iceTemp: iv });
+            const t = ev({ waitTime: wv, gulaAccuracy: gv, santanAccuracy: sv, iceTemp: iv });
             if (!t.fired) uncovered.push(`${w}/${g}/${s}/${i}`);
           }
     expect(uncovered).toEqual([]); // all 81 combinations covered
@@ -266,21 +269,42 @@ describe('full inference – hand-checked cases', () => {
       for (let g = 0; g <= 100; g += 5)
         for (let s = 0; s <= 100; s += 5)
           for (let i = 0; i <= 10; i += 1)
-            if (!evaluateSatisfaction({ waitTime: w, gulaAccuracy: g, santanAccuracy: s, iceTemp: i }).fired) empty++;
+            if (!ev({ waitTime: w, gulaAccuracy: g, santanAccuracy: s, iceTemp: i }).fired) empty++;
     expect(empty).toBe(0);
   });
 
+  it('R24: requested condiments added -> happy, hand-checked against the angry case', () => {
+    // Same bad bowl as case 2, but every requested condiment was added (condimentMatch = 100).
+    const t = ev({ waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 100 });
+    expect(t.fuzzified.condimentMatch).toEqual({ none: 0, partial: 0, full: 1 });
+    expect(firedRules(t)).toEqual(['R1', 'R4', 'R24']);
+    // angry (0,0,20,40) and happy (60,80,100,100) both at strength 1 are mirror images
+    // about x = 50, so Σx·μ / Σμ = (466.5 + 2583.5) / (30.5 + 30.5) = 3050 / 61 = 50 exactly.
+    expect(t.output).toBeCloseTo(50, 10);
+  });
+
+  it('R24 lifts a good bowl but only fires when the request is fully met', () => {
+    const base = { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 }; // neutral 50 (case 3)
+    expect(ev({ ...base, condimentMatch: 0 }).output).toBeCloseTo(50, 10);
+    const half = ev({ ...base, condimentMatch: 50 }); // partial = 1, full = 0
+    expect(half.rules.find((r) => r.id === 'R24').strength).toBe(0);
+    expect(half.output).toBeCloseTo(50, 10);
+    const most = ev({ ...base, condimentMatch: 70 }); // full = 0.5
+    expect(most.rules.find((r) => r.id === 'R24').strength).toBeCloseTo(0.5);
+    expect(most.output).toBeGreaterThan(50);
+  });
+
   it('clamps crisp inputs to their universes', () => {
-    const t = infer(cendolConfig, { waitTime: 999, gulaAccuracy: -5, santanAccuracy: 120, iceTemp: 3 });
-    expect(t.crisp).toEqual({ waitTime: 300, gulaAccuracy: 0, santanAccuracy: 100, iceTemp: 3 });
+    const t = infer(cendolConfig, { waitTime: 999, gulaAccuracy: -5, santanAccuracy: 120, iceTemp: 3, condimentMatch: 150 });
+    expect(t.crisp).toEqual({ waitTime: 300, gulaAccuracy: 0, santanAccuracy: 100, iceTemp: 3, condimentMatch: 100 });
   });
 });
 
 describe('config and helpers', () => {
-  it('cendol config is valid and has 23 uniquely numbered rules', () => {
+  it('cendol config is valid and has 24 uniquely numbered rules', () => {
     expect(() => validateFIS(cendolConfig)).not.toThrow();
     expect(cendolConfig.rules.length).toBeGreaterThanOrEqual(20);
-    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 23 }, (_, i) => `R${i + 1}`));
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 24 }, (_, i) => `R${i + 1}`));
     expect(ruleToString(cendolConfig.rules[3])).toBe(
       'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
     );
@@ -289,6 +313,15 @@ describe('config and helpers', () => {
     const bad = structuredClone(cendolConfig);
     bad.rules[0].antecedents[0].term = 'eternal';
     expect(() => validateFIS(bad)).toThrow(/no term "eternal"/);
+  });
+  it('condimentMatch scores requested condiments that were added', () => {
+    expect(condimentMatch([], [])).toBe(0); // nothing requested -> R24 cannot fire
+    expect(condimentMatch([], ['durian'])).toBe(0);
+    expect(condimentMatch(['durian'], ['durian'])).toBe(100);
+    expect(condimentMatch(['durian', 'sagu'], ['durian'])).toBe(50);
+    expect(condimentMatch(['durian', 'sagu'], ['sagu', 'durian'])).toBe(100);
+    expect(condimentMatch(['durian', 'sagu'], ['durian', 'sagu', 'pulut'])).toBe(50); // extra one costs
+    expect(condimentMatch(['pulut'], ['durian'])).toBe(0);
   });
   it('pourAccuracy follows 100 - |poured - ordered| / 50 * 100', () => {
     expect(pourAccuracy(50, 50)).toBe(100);

@@ -2,7 +2,7 @@
  * Game rules: day timer, customer arrivals, bowl preparation, serving and scoring.
  * The FIS is the only thing that decides how satisfied a customer is.
  */
-import { evaluateSatisfaction, pourAccuracy, iceTemperature, cendolConfig } from '../fuzzy/cendolFIS.js';
+import { evaluateSatisfaction, pourAccuracy, iceTemperature, condimentMatch, CONDIMENTS, cendolConfig } from '../fuzzy/cendolFIS.js';
 import { aggregate, centroid, clamp, dominantTerm } from '../fuzzy/engine.js';
 import { sfx } from './sfx.js';
 
@@ -29,7 +29,7 @@ export const starsFor = (avg) => (avg === null ? 0 : Math.round((1 + 4 * normali
 /** Seconds until the next arrival: every ~11 s at opening, every ~4.5 s at closing. */
 const arrivalInterval = (t) => (11 - 6.5 * Math.min(1, t / DAY_LENGTH)) * (0.8 + Math.random() * 0.4);
 
-const emptyBowl = () => ({ stage: 'empty', progress: 0, hasIce: false, hasJelly: false, santan: 0, gula: 0, shavedAt: 0, iceTemp: 0 });
+const emptyBowl = () => ({ stage: 'empty', progress: 0, hasIce: false, hasJelly: false, santan: 0, gula: 0, shavedAt: 0, iceTemp: 0, condiments: [] });
 
 export class Game {
   constructor({ stall, customers, bubbles, hud, onServed, onEnd }) {
@@ -87,6 +87,8 @@ export class Game {
       gula: free && b.santan > 0 && b.gula < MAX_POUR,
       serve: free && b.gula > 0 && !!this.selectedWaiting(),
       discard: b.stage !== 'empty' && b.stage !== 'shaving',
+      // condiments can be toggled on any time after the ice is in the bowl
+      ...Object.fromEntries(CONDIMENTS.map((c) => [c, free && b.hasIce])),
     };
   }
 
@@ -97,7 +99,8 @@ export class Game {
     if (!b.hasJelly) return 'jelly';
     if (b.santan === 0) return 'santan';
     if (b.gula === 0) return 'gula';
-    return 'serve';
+    const want = this.selectedWaiting()?.order.condiments ?? [];
+    return want.find((c) => !b.condiments.includes(c)) ?? 'serve';
   }
 
   selectedWaiting() {
@@ -166,6 +169,14 @@ export class Game {
       case 'serve':
         this.serve();
         break;
+      case 'durian':
+      case 'sagu':
+      case 'pulut':
+        // toggle: add it, or take it back out if pressed again
+        if (b.condiments.includes(name)) b.condiments = b.condiments.filter((c) => c !== name);
+        else b.condiments = [...b.condiments, name];
+        sfx.plop();
+        break;
       case 'discard':
         this.stopPouring();
         this.bowl = emptyBowl();
@@ -184,6 +195,9 @@ export class Game {
       gula: b.santan === 0 ? 'Pour the santan first (hold E)' : 'Bowl is full of gula',
       serve: b.gula > 0 ? 'Select a customer first (1/2/3)' : 'The cendol is not ready yet',
       discard: 'Nothing to discard',
+      durian: 'Shave the ice first (Q)',
+      sagu: 'Shave the ice first (Q)',
+      pulut: 'Shave the ice first (Q)',
     }[name];
     if (this.busy > 0 && name !== 'shave') return;
     if (msg) this.hud.toast(msg);
@@ -210,6 +224,7 @@ export class Game {
       gulaAccuracy: pourAccuracy(b.gula, c.order.gula),
       santanAccuracy: pourAccuracy(b.santan, c.order.santan),
       iceTemp: b.iceTemp,
+      condimentMatch: condimentMatch(c.order.condiments, b.condiments),
     };
     const trace = evaluateSatisfaction(inputs);
     const satisfaction = trace.output;
@@ -236,6 +251,7 @@ export class Game {
       customer: c.id,
       order: { ...c.order },
       poured: { gula: b.gula, santan: b.santan },
+      added: [...b.condiments],
       inputs,
       trace,
       satisfaction,
@@ -301,7 +317,7 @@ export class Game {
       this.enabled(),
       this.nextStep(),
       this.pouring,
-      sel ? `Serving <b>#${sel.slot + 1}</b> 🍯${sel.order.gula} 🥥${sel.order.santan}` : 'Waiting for customers…',
+      sel ? `Serving <b>#${sel.slot + 1}</b> 🍯${sel.order.gula} 🥥${sel.order.santan}${sel.order.condiments.length ? ' + ' + sel.order.condiments.join(', ') : ''}` : 'Waiting for customers…',
     );
 
     if (this.time >= DAY_LENGTH) this.endDay();

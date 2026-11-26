@@ -68,6 +68,18 @@ export const cendolConfig = {
         melted: trap(6, 8, 10, 10),
       },
     },
+    // How much of the customer's requested condiments (durian, sagu, pulut) was added.
+    // 0 when nothing was requested, so it only matters when there is a request.
+    condimentMatch: {
+      label: 'Condiments added on request',
+      unit: '%',
+      range: [0, 100],
+      terms: {
+        none: trap(0, 0, 20, 40),
+        partial: tri(20, 50, 80),
+        full: trap(60, 80, 100, 100),
+      },
+    },
   },
 
   output: {
@@ -112,6 +124,8 @@ export const cendolConfig = {
     rule('R21', 'AND', [['waitTime', 'short'], ['iceTemp', 'cool'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'happy'),
     rule('R22', 'AND', [['waitTime', 'short'], ['iceTemp', 'icy'], ['gulaAccuracy', 'close'], ['santanAccuracy', 'perfect']], 'happy'),
     rule('R23', 'AND', [['iceTemp', 'icy'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'close']], 'happy'),
+    // Condiments (durian, sagu, pulut)
+    rule('R24', 'AND', [['condimentMatch', 'full']], 'happy'),
   ],
 };
 
@@ -143,4 +157,20 @@ export function pourAccuracy(poured, ordered, range = ORDER_RANGE_ML) {
 /** Ice temperature (°C) after `secondsSinceShaved`, capped at 10 °C. */
 export function iceTemperature(secondsSinceShaved, rate = ICE_WARMING_RATE) {
   return clamp(secondsSinceShaved * rate, 0, 10);
+}
+
+/** Condiments a customer can ask for on top of their cendol. */
+export const CONDIMENTS = ['durian', 'sagu', 'pulut'];
+
+/**
+ * condimentMatch = 100 × (requested ones added − unrequested ones added) / number requested,
+ * clamped to 0..100. Nothing requested -> 0, so rule R24 only rewards a request being met.
+ * e.g. asked for durian + sagu, added durian only -> 50 %; added both -> 100 %;
+ *      added both plus pulut -> 50 %.
+ */
+export function condimentMatch(requested, added) {
+  if (!requested.length) return 0;
+  const correct = requested.filter((c) => added.includes(c)).length;
+  const wrong = added.filter((c) => !requested.includes(c)).length;
+  return clamp((100 * (correct - wrong)) / requested.length, 0, 100);
 }

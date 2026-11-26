@@ -9,6 +9,7 @@ export const TERM_COLORS = {
   short: '#3f8f3a', icy: '#2f8fb8', perfect: '#3f8f3a', happy: '#3f8f3a',
   okay: '#d99a1e', close: '#d99a1e', cool: '#d99a1e', neutral: '#d99a1e',
   long: '#c2412d', off: '#c2412d', melted: '#c2412d', angry: '#c2412d',
+  full: '#3f8f3a', partial: '#d99a1e', none: '#c2412d',
 };
 const colorFor = (term, i) => TERM_COLORS[term] ?? ['#c2412d', '#d99a1e', '#3f8f3a'][i % 3];
 

@@ -81,8 +81,9 @@ function openFuzzy() {
         r.trace,
         `Customer #${r.customer} · ordered gula ${r.order.gula} ml / santan ${r.order.santan} ml · ` +
           `poured gula ${r.poured.gula.toFixed(1)} ml / santan ${r.poured.santan.toFixed(1)} ml · ` +
+          `condiments asked ${r.order.condiments.join(', ') || 'none'} / added ${r.added.join(', ') || 'none'} · ` +
           `waitTime ${i.waitTime.toFixed(1)} s · gulaAccuracy ${i.gulaAccuracy.toFixed(1)} % · ` +
-          `santanAccuracy ${i.santanAccuracy.toFixed(1)} % · iceTemp ${i.iceTemp.toFixed(2)} °C`,
+          `santanAccuracy ${i.santanAccuracy.toFixed(1)} % · iceTemp ${i.iceTemp.toFixed(2)} °C · condimentMatch ${i.condimentMatch.toFixed(0)} %`,
       ),
     );
   }

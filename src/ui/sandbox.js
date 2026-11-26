@@ -5,11 +5,12 @@
 import { FuzzyPanel } from './fuzzyPanel.js';
 
 const PRESETS = [
-  { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 } },
-  { name: 'Test 2 · clearly angry', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9 } },
-  { name: 'Partial · neutral', v: { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5 } },
-  { name: 'Fast but melted', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9 } },
-  { name: 'Okay wait · cool ice', v: { waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 } },
+  { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: 0 } },
+  { name: 'Test 2 · clearly angry', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 0 } },
+  { name: 'Angry bowl + condiments right (R24)', v: { waitTime: 250, gulaAccuracy: 30, santanAccuracy: 40, iceTemp: 9, condimentMatch: 100 } },
+  { name: 'Partial · neutral', v: { waitTime: 100, gulaAccuracy: 75, santanAccuracy: 70, iceTemp: 5, condimentMatch: 0 } },
+  { name: 'Fast but melted', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 9, condimentMatch: 0 } },
+  { name: 'Okay wait · cool ice', v: { waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5, condimentMatch: 0 } },
 ];
 
 export class Sandbox {
@@ -79,7 +80,7 @@ export class Sandbox {
     const v = this.values;
     this.panel.update(
       trace,
-      `Sandbox · waitTime=${v.waitTime}s, gulaAccuracy=${v.gulaAccuracy}%, santanAccuracy=${v.santanAccuracy}%, iceTemp=${v.iceTemp}°C`,
+      `Sandbox · waitTime=${v.waitTime}s, gulaAccuracy=${v.gulaAccuracy}%, santanAccuracy=${v.santanAccuracy}%, iceTemp=${v.iceTemp}°C, condimentMatch=${v.condimentMatch}%`,
     );
   }
 

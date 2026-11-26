@@ -2,6 +2,7 @@
  * Keyboard, mouse and touch input -> game actions.
  *
  *   Q shave ice · W jelly · hold E santan · hold R gula · Space serve · X discard
+ *   D durian · S sagu · A pulut (toggle condiments)
  *   1/2/3 select customer · Tab next customer · F fuzzy panel · P/Esc pause · M mute
  */
 import * as THREE from 'three';
@@ -15,6 +16,9 @@ const KEYMAP = {
   KeyR: 'gula',
   Space: 'serve',
   KeyX: 'discard',
+  KeyD: 'durian',
+  KeyS: 'sagu',
+  KeyA: 'pulut',
   Digit1: 'select1',
   Digit2: 'select2',
   Digit3: 'select3',

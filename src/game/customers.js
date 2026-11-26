@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { mesh } from './scene.js';
-import { ORDER_MIN_ML, ORDER_MAX_ML } from '../fuzzy/cendolFIS.js';
+import { ORDER_MIN_ML, ORDER_MAX_ML, CONDIMENTS } from '../fuzzy/cendolFIS.js';
 
 // The camera looks along +z, so +x is screen-left: slot 1 is on the left.
 export const SLOT_X = [1.5, 0, -1.5];
@@ -21,11 +21,18 @@ const SKIN = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-/** Random order: target ml for gula and santan (multiples of 5 within 30–80). */
+/**
+ * Random order: target ml for gula and santan (multiples of 5 within 30–80) and
+ * optional condiments: none 45 % of the time, one 35 %, two 20 %.
+ */
 export function randomOrder() {
   const steps = (ORDER_MAX_ML - ORDER_MIN_ML) / 5;
   const ml = () => ORDER_MIN_ML + Math.floor(Math.random() * (steps + 1)) * 5;
-  return { gula: ml(), santan: ml() };
+  const r = Math.random();
+  const count = r < 0.45 ? 0 : r < 0.8 ? 1 : 2;
+  const condiments = [...CONDIMENTS].sort(() => Math.random() - 0.5).slice(0, count);
+  condiments.sort((a, b) => CONDIMENTS.indexOf(a) - CONDIMENTS.indexOf(b));
+  return { gula: ml(), santan: ml(), condiments };
 }
 
 export function describeOrder({ gula, santan }) {
@@ -33,6 +40,13 @@ export function describeOrder({ gula, santan }) {
   const s = santan < 45 ? 'kurang santan' : santan > 65 ? 'lebih santan' : 'santan biasa';
   return `${g}, ${s}`;
 }
+
+/** Display info for each condiment (label, swatch colour, key). */
+export const CONDIMENT_INFO = {
+  durian: { label: 'Durian', color: '#e8c33a', key: 'D' },
+  sagu: { label: 'Sagu', color: '#cfe3e8', key: 'S' },
+  pulut: { label: 'Pulut', color: '#f4efe4', key: 'A' },
+};
 
 function buildBody(color) {
   const g = new THREE.Group();
