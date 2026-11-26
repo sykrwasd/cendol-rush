@@ -66,9 +66,9 @@ Node 18 or newer is required.
   A short text line under the reaction emoji says what the customer thinks (e.g. *"Thank you!"*,
   *"Hey, where's my durian?"*). Mute everything with `M`.
 
-### FIS Sandbox
+### Fuzzy Logic Sandbox
 
-On the start screen, **FIS Sandbox** opens five sliders for the five inputs (condimentMatch also has a
+On the start screen, **Fuzzy Logic Sandbox** opens five sliders for the five inputs (condimentMatch also has a
 *not applicable* checkbox for "no request"). The FIS runs live
 as you move them and the full explanation panel updates underneath. Preset buttons load the
 hand-checked test cases, so the fuzzy logic can be checked without playing.

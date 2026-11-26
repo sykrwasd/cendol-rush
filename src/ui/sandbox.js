@@ -26,7 +26,7 @@ export class Sandbox {
       <div class="sb-wrap">
         <header class="sb-header">
           <div>
-            <h1>FIS Sandbox</h1>
+            <h1>Fuzzy Logic Sandbox</h1>
             <p>Move the sliders to run the Mamdani inference live. Every number below comes straight from the engine.</p>
           </div>
           <button class="btn ghost" data-act="back">← Back to menu</button>
