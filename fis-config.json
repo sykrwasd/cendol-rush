@@ -362,6 +362,286 @@
         "variable": "satisfaction",
         "term": "happy"
       }
+    },
+    {
+      "id": "R10",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "long"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "cool"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "angry"
+      }
+    },
+    {
+      "id": "R11",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "iceTemp",
+          "term": "melted"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "angry"
+      }
+    },
+    {
+      "id": "R12",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "iceTemp",
+          "term": "melted"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "angry"
+      }
+    },
+    {
+      "id": "R13",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "iceTemp",
+          "term": "melted"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R14",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "okay"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "cool"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R15",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "long"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "icy"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R16",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "gulaAccuracy",
+          "term": "close"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R17",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "iceTemp",
+          "term": "cool"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R18",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "okay"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R19",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "okay"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "perfect"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
+    },
+    {
+      "id": "R20",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "long"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "perfect"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "neutral"
+      }
+    },
+    {
+      "id": "R21",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "short"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "cool"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "perfect"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
+    },
+    {
+      "id": "R22",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "waitTime",
+          "term": "short"
+        },
+        {
+          "variable": "iceTemp",
+          "term": "icy"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "close"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "perfect"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
+    },
+    {
+      "id": "R23",
+      "operator": "AND",
+      "antecedents": [
+        {
+          "variable": "iceTemp",
+          "term": "icy"
+        },
+        {
+          "variable": "gulaAccuracy",
+          "term": "perfect"
+        },
+        {
+          "variable": "santanAccuracy",
+          "term": "close"
+        }
+      ],
+      "consequent": {
+        "variable": "satisfaction",
+        "term": "happy"
+      }
     }
   ]
 }

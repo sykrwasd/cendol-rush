@@ -148,6 +148,37 @@ Triangles are written as (a, b, c) and trapezoids as (a, b, c, d).
 | R7 | IF waitTime is long AND gulaAccuracy is close THEN satisfaction is neutral |
 | R8 | IF iceTemp is melted AND gulaAccuracy is perfect THEN satisfaction is neutral |
 | R9 | IF waitTime is short AND iceTemp is icy AND santanAccuracy is close THEN satisfaction is happy |
+| R10 | IF waitTime is long AND iceTemp is cool THEN satisfaction is angry |
+| R11 | IF iceTemp is melted AND santanAccuracy is close THEN satisfaction is angry |
+| R12 | IF iceTemp is melted AND gulaAccuracy is close THEN satisfaction is angry |
+| R13 | IF iceTemp is melted AND santanAccuracy is perfect THEN satisfaction is neutral |
+| R14 | IF waitTime is okay AND iceTemp is cool THEN satisfaction is neutral |
+| R15 | IF waitTime is long AND iceTemp is icy THEN satisfaction is neutral |
+| R16 | IF gulaAccuracy is close AND santanAccuracy is close THEN satisfaction is neutral |
+| R17 | IF iceTemp is cool AND gulaAccuracy is close THEN satisfaction is neutral |
+| R18 | IF waitTime is okay AND santanAccuracy is close THEN satisfaction is neutral |
+| R19 | IF waitTime is okay AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is happy |
+| R20 | IF waitTime is long AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is neutral |
+| R21 | IF waitTime is short AND iceTemp is cool AND gulaAccuracy is perfect AND santanAccuracy is perfect THEN satisfaction is happy |
+| R22 | IF waitTime is short AND iceTemp is icy AND gulaAccuracy is close AND santanAccuracy is perfect THEN satisfaction is happy |
+| R23 | IF iceTemp is icy AND gulaAccuracy is perfect AND santanAccuracy is close THEN satisfaction is happy |
+
+R1–R9 are the original rule base. R10–R23 were added to make the rule base **complete**: with
+R1–R9 alone, some input combinations fired no rule at all (see the design notes). The new rules
+fall into three groups:
+
+* **Slow service and warming ice (R10–R15).** Long waits with ice that is no longer icy make
+  customers angry. A melted bowl with only *close* syrups is angry, and one with perfect santan is
+  neutral (R13 mirrors R8 for santan). Long waits with fresh ice are neutral.
+* **Syrup accuracy (R16–R18).** Both syrups *close*, or one *close* with cool ice or an *okay*
+  wait, give a neutral customer. R17 mirrors R6 and R18 mirrors R3, with the two syrups swapped.
+* **Good bowls at different speeds (R19–R23).** Perfect syrups make the customer happy after an
+  *okay* wait but only neutral after a *long* one. Fast, nearly perfect bowls are happy.
+
+Each of the 3⁴ = 81 combinations of input terms fires at least one rule. Every value is also
+covered: each input's terms overlap across its universe, so every crisp value belongs to at least
+one term with μ > 0, and that term combination's rule then fires. The tests check all 81
+combinations and a grid over the whole input space.
 
 ### From gameplay to crisp inputs
 
@@ -183,14 +214,15 @@ The explanation panel draws directly from this trace.
   firing at full strength the result is 2583.5 / 30.5 ≈ **84.70**. With only *angry* it is
   466.5 / 30.5 ≈ **15.30**. The game uses this achievable range [15.3, 84.7] to scale tips (up to
   RM 2.50 on top of the RM 3.50 price) and the 1–5 star rating.
-* **Rule-base coverage gap.** Some input combinations fire no rule at all. One example is perfect
-  syrups with an *okay* wait (120 s) and *cool* ice (5 °C). The aggregated set is then empty and
-  the centroid is undefined. The engine returns the universe midpoint (50) and sets
-  `fired: false`. The panel says so, and the sandbox has a **Rule-base gap** preset that shows it.
-  This makes a good discussion point on rule completeness.
+* **Rule-base completeness.** The original nine rules left gaps. For example, with perfect syrups,
+  an *okay* wait (120 s) and *cool* ice (5 °C), none of R1–R9 fires. The aggregated set is then
+  empty and the centroid is undefined. R10–R23 close every gap. That case now fires R14 (neutral)
+  and R19 (happy), giving 71.1; the sandbox preset **Okay wait · cool ice** shows it. The
+  engine still handles an empty set safely: it returns the universe midpoint and sets
+  `fired: false`, and the panel says so.
 * **Speed and quality are coupled.** iceTemp depends on how long the bowl sits after shaving, so a
-  slow player is penalised twice: through waitTime (R1, R3, R5, R7, R9) and through iceTemp
-  (R1, R2, R6, R8, R9).
+  slow player is penalised twice: through waitTime (e.g. R1, R5, R10, R19, R20) and through
+  iceTemp (e.g. R1, R2, R11, R12, R14).
 * The reaction (😄 / 😐 / 😠) is the output term in which the crisp satisfaction has the highest
   membership.
 
@@ -201,7 +233,7 @@ The game is paused while it is open. It shows:
 
 1. each input's membership functions, a dashed line at the crisp value, and a dot plus μ value
    for each term;
-2. a table of all 9 rules showing the operator working (for example `min(1, 0.67)`) and the firing
+2. a table of all 23 rules showing the operator working (for example `min(1, 0.67)`) and the firing
    strength, with fired rules highlighted;
 3. the output MFs (dashed), the clipped consequents, the aggregated shape (filled) and the
    centroid marker with its value.
@@ -221,10 +253,12 @@ Charts are drawn at at least 2× pixel density so screenshots stay sharp in a re
 * **hand-checked full inferences**:
   * waitTime 20, gula 95, santan 95, ice 1: R2 and R5 fire (1.0), so the output is happy at **84.70**
   * waitTime 250, gula 30, santan 40, ice 9: R1 and R4 fire (1.0), so the output is angry at **15.30**
-  * a partial-membership case (R3 = 0.67, R6 = 1, output neutral at 50) and a mixed happy/neutral
-    case checked against a brute-force centroid;
-* the rule-base gap fallback, input clamping, config validation, the crisp-input formulas, and
-  that `fis-config.json` matches the source config.
+  * a partial-membership case (R3 = 0.67, R6 = 1, R16 = 0.75, …, all neutral, so the output is
+    50) and a mixed happy/neutral case checked against a brute-force centroid;
+* **rule-base completeness**: all 81 term combinations fire at least one rule, and no point on a
+  grid over the whole input space gives an empty output;
+* the empty-set fallback (on a small custom FIS), input clamping, config validation, the
+  crisp-input formulas, and that `fis-config.json` matches the source config.
 
 You can also run the FIS from the browser console:
 `cendol.fis.evaluate({ waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1 })`.

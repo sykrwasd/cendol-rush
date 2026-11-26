@@ -202,6 +202,7 @@ kbd {
 .fz-rules tr.fired td:first-child { box-shadow: inset 4px 0 0 var(--amber); }
 .fz-rules .term { display: inline-block; color: #fff; background: var(--c); border-radius: 6px; padding: 1px 8px; font-weight: bold; opacity: .55; }
 .fz-rules tr.fired .term { opacity: 1; }
+.fz-rules td:nth-child(4) code { white-space: nowrap; }
 .fz-rules td.num { font-weight: bold; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fz-rules .bar { display: inline-block; width: 60px; height: 8px; background: #efe5cc; border-radius: 4px; margin-right: 6px; overflow: hidden; vertical-align: middle; }
 .fz-rules .bar i { display: block; height: 100%; background: var(--gula-light); }

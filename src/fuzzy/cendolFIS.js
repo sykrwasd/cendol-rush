@@ -92,6 +92,26 @@ export const cendolConfig = {
     rule('R7', 'AND', [['waitTime', 'long'], ['gulaAccuracy', 'close']], 'neutral'),
     rule('R8', 'AND', [['iceTemp', 'melted'], ['gulaAccuracy', 'perfect']], 'neutral'),
     rule('R9', 'AND', [['waitTime', 'short'], ['iceTemp', 'icy'], ['santanAccuracy', 'close']], 'happy'),
+
+    // R10–R23 extend the original base so that every input combination fires at
+    // least one rule (no empty aggregated set). See the coverage test.
+    // Slow service / warming ice
+    rule('R10', 'AND', [['waitTime', 'long'], ['iceTemp', 'cool']], 'angry'),
+    rule('R11', 'AND', [['iceTemp', 'melted'], ['santanAccuracy', 'close']], 'angry'),
+    rule('R12', 'AND', [['iceTemp', 'melted'], ['gulaAccuracy', 'close']], 'angry'),
+    rule('R13', 'AND', [['iceTemp', 'melted'], ['santanAccuracy', 'perfect']], 'neutral'),
+    rule('R14', 'AND', [['waitTime', 'okay'], ['iceTemp', 'cool']], 'neutral'),
+    rule('R15', 'AND', [['waitTime', 'long'], ['iceTemp', 'icy']], 'neutral'),
+    // Syrup accuracy
+    rule('R16', 'AND', [['gulaAccuracy', 'close'], ['santanAccuracy', 'close']], 'neutral'),
+    rule('R17', 'AND', [['iceTemp', 'cool'], ['gulaAccuracy', 'close']], 'neutral'),
+    rule('R18', 'AND', [['waitTime', 'okay'], ['santanAccuracy', 'close']], 'neutral'),
+    // Good bowls at different speeds
+    rule('R19', 'AND', [['waitTime', 'okay'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'happy'),
+    rule('R20', 'AND', [['waitTime', 'long'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'neutral'),
+    rule('R21', 'AND', [['waitTime', 'short'], ['iceTemp', 'cool'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'perfect']], 'happy'),
+    rule('R22', 'AND', [['waitTime', 'short'], ['iceTemp', 'icy'], ['gulaAccuracy', 'close'], ['santanAccuracy', 'perfect']], 'happy'),
+    rule('R23', 'AND', [['iceTemp', 'icy'], ['gulaAccuracy', 'perfect'], ['santanAccuracy', 'close']], 'happy'),
   ],
 };
 

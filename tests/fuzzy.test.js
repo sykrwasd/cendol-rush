@@ -22,6 +22,7 @@ import {
 } from '../src/fuzzy/cendolFIS.js';
 
 const strengths = (trace) => Object.fromEntries(trace.rules.map((r) => [r.id, r.strength]));
+const firedRules = (trace) => trace.rules.filter((r) => r.strength > 0).map((r) => r.id);
 
 describe('triangle membership function', () => {
   const p = [60, 120, 180];
@@ -157,7 +158,9 @@ describe('full inference – hand-checked cases', () => {
     expect(t.fuzzified.gulaAccuracy).toEqual({ off: 0, close: 0, perfect: 1 });
     expect(t.fuzzified.iceTemp).toEqual({ icy: 1, cool: 0, melted: 0 });
     // Only R2 and R5 fire, both fully
-    expect(strengths(t)).toEqual({ R1: 0, R2: 1, R3: 0, R4: 0, R5: 1, R6: 0, R7: 0, R8: 0, R9: 0 });
+    expect(firedRules(t)).toEqual(['R2', 'R5']);
+    expect(strengths(t).R2).toBe(1);
+    expect(strengths(t).R5).toBe(1);
     // Aggregated set = happy trapezoid (60,80,100,100) unclipped.
     // sum(mu)   = sum_{k=1..19} k/20 + 21          = 9.5 + 21 = 30.5
     // sum(x*mu) = sum_{k=1..19} (60+k)k/20 + sum_{80..100} x = 693.5 + 1890 = 2583.5
@@ -174,7 +177,9 @@ describe('full inference – hand-checked cases', () => {
     expect(t.fuzzified.santanAccuracy.off).toBe(1); // 40 is the end of the plateau
     expect(t.fuzzified.iceTemp.melted).toBe(1);
     // R1 (long AND melted) and R4 (off OR off) fire fully
-    expect(strengths(t)).toEqual({ R1: 1, R2: 0, R3: 0, R4: 1, R5: 0, R6: 0, R7: 0, R8: 0, R9: 0 });
+    expect(firedRules(t)).toEqual(['R1', 'R4']);
+    expect(strengths(t).R1).toBe(1);
+    expect(strengths(t).R4).toBe(1);
     // Aggregated set = angry trapezoid (0,0,20,40) unclipped.
     // sum(mu)   = 21 + 9.5 = 30.5
     // sum(x*mu) = sum_{0..20} x + sum_{j=1..19} (40-j)j/20 = 210 + 256.5 = 466.5
@@ -188,6 +193,8 @@ describe('full inference – hand-checked cases', () => {
     const s = strengths(t);
     expect(s.R3).toBeCloseTo(2 / 3); // min(close=0.75, okay=0.667)
     expect(s.R6).toBe(1); // min(cool=1, close=1)
+    expect(s.R16).toBeCloseTo(0.75); // min(gula close=0.75, santan close=1)
+    expect(firedRules(t)).toEqual(['R3', 'R6', 'R14', 'R16', 'R17', 'R18']); // all neutral
     expect(t.termActivation).toEqual({ angry: 0, neutral: 1, happy: 0 });
     expect(t.output).toBeCloseTo(50, 10);
   });
@@ -197,7 +204,9 @@ describe('full inference – hand-checked cases', () => {
     const s = strengths(t);
     expect(s.R5).toBe(1); // short AND gula perfect -> happy
     expect(s.R8).toBe(1); // melted AND gula perfect -> neutral
+    expect(s.R13).toBe(1); // melted AND santan perfect -> neutral
     expect(s.R2).toBe(0); // ice is not icy
+    expect(firedRules(t)).toEqual(['R5', 'R8', 'R13']);
     // Independent brute-force centroid of max(neutral, happy)
     let num = 0;
     let den = 0;
@@ -211,12 +220,54 @@ describe('full inference – hand-checked cases', () => {
     expect(t.output).toBeLessThan(84.7);
   });
 
-  it('returns the universe midpoint with fired=false when no rule fires', () => {
-    // perfect syrups, okay wait, cool ice: no rule in the base covers this combination
+  it('the former rule-base gap is now covered: perfect syrups, okay wait, cool ice', () => {
+    // With only R1–R9 no rule fired here. R14 (okay AND cool -> neutral) and
+    // R19 (okay AND perfect AND perfect -> happy) now cover it.
     const t = evaluateSatisfaction({ waitTime: 120, gulaAccuracy: 100, santanAccuracy: 100, iceTemp: 5 });
-    expect(t.rules.every((r) => r.strength === 0)).toBe(true);
+    expect(t.fired).toBe(true);
+    expect(firedRules(t)).toEqual(['R14', 'R19']);
+    expect(t.output).toBeGreaterThan(50);
+    expect(t.output).toBeLessThan(84.7);
+  });
+
+  it('engine returns the universe midpoint with fired=false when no rule fires', () => {
+    const tiny = {
+      inputs: { x: { range: [0, 10], terms: { low: { type: 'triangle', params: [0, 0, 5] }, high: { type: 'triangle', params: [5, 10, 10] } } } },
+      output: { name: 'y', range: [0, 100], terms: { a: { type: 'triangle', params: [0, 0, 100] } } },
+      rules: [{ id: 'R1', operator: 'AND', antecedents: [{ variable: 'x', term: 'low' }], consequent: { variable: 'y', term: 'a' } }],
+    };
+    const t = infer(tiny, { x: 8 });
     expect(t.fired).toBe(false);
     expect(t.output).toBe(50);
+  });
+
+  it('rule base is complete: every combination of input terms fires at least one rule', () => {
+    // Core point of each term (where its membership is 1)
+    const core = {
+      waitTime: { short: 15, okay: 120, long: 255 },
+      gulaAccuracy: { off: 20, close: 70, perfect: 97 },
+      santanAccuracy: { off: 20, close: 70, perfect: 97 },
+      iceTemp: { icy: 1, cool: 5, melted: 9 },
+    };
+    const uncovered = [];
+    for (const [w, wv] of Object.entries(core.waitTime))
+      for (const [g, gv] of Object.entries(core.gulaAccuracy))
+        for (const [s, sv] of Object.entries(core.santanAccuracy))
+          for (const [i, iv] of Object.entries(core.iceTemp)) {
+            const t = evaluateSatisfaction({ waitTime: wv, gulaAccuracy: gv, santanAccuracy: sv, iceTemp: iv });
+            if (!t.fired) uncovered.push(`${w}/${g}/${s}/${i}`);
+          }
+    expect(uncovered).toEqual([]); // all 81 combinations covered
+  });
+
+  it('no point on a grid over the whole input space leaves the output empty', () => {
+    let empty = 0;
+    for (let w = 0; w <= 300; w += 15)
+      for (let g = 0; g <= 100; g += 5)
+        for (let s = 0; s <= 100; s += 5)
+          for (let i = 0; i <= 10; i += 1)
+            if (!evaluateSatisfaction({ waitTime: w, gulaAccuracy: g, santanAccuracy: s, iceTemp: i }).fired) empty++;
+    expect(empty).toBe(0);
   });
 
   it('clamps crisp inputs to their universes', () => {
@@ -226,9 +277,10 @@ describe('full inference – hand-checked cases', () => {
 });
 
 describe('config and helpers', () => {
-  it('cendol config is valid and has the 9 rules', () => {
+  it('cendol config is valid and has 23 uniquely numbered rules', () => {
     expect(() => validateFIS(cendolConfig)).not.toThrow();
-    expect(cendolConfig.rules.map((r) => r.id)).toEqual(['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9']);
+    expect(cendolConfig.rules.length).toBeGreaterThanOrEqual(20);
+    expect(cendolConfig.rules.map((r) => r.id)).toEqual(Array.from({ length: 23 }, (_, i) => `R${i + 1}`));
     expect(ruleToString(cendolConfig.rules[3])).toBe(
       'IF gulaAccuracy is off OR santanAccuracy is off THEN satisfaction is angry',
     );
