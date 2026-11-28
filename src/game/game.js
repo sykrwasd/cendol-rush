@@ -287,8 +287,13 @@ export class Game {
     // arrivals
     this.nextSpawn -= dt;
     if (this.nextSpawn <= 0 && this.time < DAY_LENGTH - 8) {
-      if (!this.customers.spawn()) this.walkAways += 1;
-      this.nextSpawn = arrivalInterval(this.time);
+      const joined = this.customers.spawn();
+      if (joined === 'busy') {
+        this.nextSpawn = 1; // all characters are already here: check again in a second
+      } else {
+        if (!joined) this.walkAways += 1;
+        this.nextSpawn = arrivalInterval(this.time);
+      }
     }
 
     // bowl preparation

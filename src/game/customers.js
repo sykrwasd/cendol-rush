@@ -242,6 +242,7 @@ function shortestAngle(from, to) {
  */
 export class CustomerManager {
   constructor(scene, callbacks = {}) {
+    this.appearances = {};
     this.scene = scene;
     this.cb = callbacks;
     this.slots = [null, null, null];
@@ -251,6 +252,7 @@ export class CustomerManager {
   }
 
   reset() {
+    this.appearances = {}; // how many times each character came today
     for (const c of this.all) this.scene.remove(c.group);
     this.all.clear();
     this.slots = [null, null, null];
@@ -263,14 +265,25 @@ export class CustomerManager {
 
   /** Spawn a new customer. Returns false if the queue is full and they walk past. */
   /** One of the active characters, preferring one who is not already at the stall. */
+  /**
+   * Who comes next. Two rules:
+   *  1. never someone who is already at the stall (no two Azhads at once), and
+   *  2. whoever has come least often today, so everyone gets a fair turn.
+   * Returns null when every character is already here: the next arrival waits.
+   */
   pickPersona() {
-    const present = new Set([...this.all].map((c) => c.persona));
+    const present = new Set([...this.all].map((c) => c.persona)); // includes people still walking away
     const free = ACTIVE_PERSONAS.filter((id) => !present.has(id));
-    return pick(free.length ? free : ACTIVE_PERSONAS);
+    if (!free.length) return null;
+    const fewest = Math.min(...free.map((id) => this.appearances[id] ?? 0));
+    return pick(free.filter((id) => (this.appearances[id] ?? 0) === fewest));
   }
 
+  /** @returns true (joined the queue), false (queue full, walked away) or 'busy' (everyone is already here) */
   spawn() {
     const persona = this.pickPersona();
+    if (!persona) return 'busy';
+    this.appearances[persona] = (this.appearances[persona] ?? 0) + 1;
     const { order, line } = personaOrder(persona, randomOrder());
     const c = new Customer(order, persona, line);
     this.scene.add(c.group);
