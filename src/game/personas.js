@@ -19,7 +19,7 @@ const HIGH = [65, ORDER_MAX_ML];
 
 export const PERSONAS = {
   umar: {
-    name: 'Umar', role: 'Pelanggan tetap', look: { color: 0x9ccfb8, hat: 'straw' },
+    name: 'Umar', role: 'Pelanggan tetap', about: 'Normal, friendly, a regular who comes every day.', look: { color: 0x9ccfb8, hat: 'straw' },
     order: [
       L('umar_order_1', 'Bang, cendol satu!'),
       L('umar_order_2', 'Biasa ye bang, macam semalam.', { order: { gula: NORMAL, santan: NORMAL, condiments: [] } }),
@@ -36,7 +36,7 @@ export const PERSONAS = {
     ],
   },
   azhad: {
-    name: 'Azhad', role: 'Pakcik', look: { color: 0xc9bfa8, hat: 'songkok' },
+    name: 'Azhad', role: 'Pakcik', about: "Slow, old-uncle voice. Calls the seller 'nak'.", look: { color: 0xc9bfa8, hat: 'songkok' },
     order: [
       L('azhad_order_1', 'Nak, cendol satu ye.'),
       // "manis sikit" read as "a little sweet" = less gula
@@ -54,7 +54,7 @@ export const PERSONAS = {
     ],
   },
   thaqif: {
-    name: 'Thaqif', role: 'Student kelam-kabut', look: { color: 0xb8d8e8, hat: 'cap' },
+    name: 'Thaqif', role: 'Student kelam-kabut', about: 'Fast, panicky, late for class.', look: { color: 0xb8d8e8, hat: 'cap' },
     order: [
       L('thaqif_order_1', 'Bang, cepat sikit, kelas lagi 5 minit!'),
       L('thaqif_order_2', 'Cendol satu, laju bang!'),
@@ -71,7 +71,7 @@ export const PERSONAS = {
     ],
   },
   akif: {
-    name: 'Akif', role: 'Peminat durian', look: { color: 0xf2c14e, hat: 'none' },
+    name: 'Akif', role: 'Peminat durian', about: 'Obsessed with durian. Extra excited or extra upset about it.', look: { color: 0xf2c14e, hat: 'none' },
     order: [
       L('akif_order_1', 'Bang, cendol durian satu!', { order: { include: ['durian'] } }),
       L('akif_order_2', 'Durian banyak-banyak bang!', { order: { include: ['durian'] } }),
@@ -89,7 +89,7 @@ export const PERSONAS = {
     ],
   },
   afiq: {
-    name: 'Afiq', role: 'Kaki diet', look: { color: 0xa7c957, hat: 'none' },
+    name: 'Afiq', role: 'Kaki diet', about: 'On a diet, picky about sugar and santan.', look: { color: 0xa7c957, hat: 'none' },
     order: [
       L('afiq_order_1', 'Santan kurang sikit, saya diet.', { order: { santan: LOW } }),
       L('afiq_order_2', 'Gula melaka sikit je ye.', { order: { gula: LOW } }),
@@ -106,7 +106,7 @@ export const PERSONAS = {
     ],
   },
   farhan: {
-    name: 'Farhan', role: 'Drama king', look: { color: 0xd9b8e8, hat: 'none' },
+    name: 'Farhan', role: 'Drama king', about: 'Chill when ordering, over-dramatic when reacting.', look: { color: 0xd9b8e8, hat: 'none' },
     order: [
       L('farhan_order_1', 'Yo bang, cendol satu, chill-chill.'),
       L('farhan_order_2', 'Bang, yang paling sedap satu.'),
@@ -124,13 +124,18 @@ export const PERSONA_IDS = Object.keys(PERSONAS);
 
 /**
  * Who actually comes to the stall: the characters whose voices are recorded so far.
- * Add 'umar', 'afiq', 'farhan' here once their recordings are in.
+ * Add 'afiq', 'farhan' here once their recordings are in.
  */
-export const ACTIVE_PERSONAS = ['azhad', 'thaqif', 'akif'];
+export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif'];
+
+const KINDS = ['order', 'wait', 'happy', 'soso', 'angry'];
+
+/** All 15 lines of one character, each with its kind ('order', 'happy', …). */
+export const linesOf = (id) => KINDS.flatMap((kind) => PERSONAS[id][kind].map((l) => ({ ...l, kind })));
 
 /** Every line's file name, e.g. "umar_order_1" (90 in total). */
 export function allVoiceFiles() {
-  return PERSONA_IDS.flatMap((id) => ['order', 'wait', 'happy', 'soso', 'angry'].flatMap((k) => PERSONAS[id][k].map((l) => l.file)));
+  return PERSONA_IDS.flatMap((id) => linesOf(id).map((l) => l.file));
 }
 
 const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length)];
@@ -203,5 +208,6 @@ export function personaReaction(personaId, kind, ctx = {}, rnd = Math.random) {
   return soso.length ? pick(soso, rnd) : null;
 }
 
-/** A "hurry up" line for a customer who has waited too long. */
-export const personaWaitLine = (personaId, rnd = Math.random) => pick(PERSONAS[personaId].wait, rnd);
+/** A "hurry up" line for a customer who has waited too long (not the one they just said). */
+export const personaWaitLine = (personaId, rnd = Math.random, avoidFile = null) =>
+  pick(PERSONAS[personaId].wait.filter((l) => l.file !== avoidFile), rnd);

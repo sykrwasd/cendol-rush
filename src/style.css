@@ -254,3 +254,29 @@ kbd {
   .meter { width: 130px; }
   .fz-rules th:nth-child(4), .fz-rules td:nth-child(4) { display: none; }
 }
+
+/* ---------- character roster ---------- */
+.btn.ch-btn { background: #d99a1e; box-shadow: 0 4px 0 #9b6b06; }
+.ch-wrap { width: min(1120px, 100%); margin: 8px auto 24px; background: var(--santan); border-radius: 18px; border: 4px solid #fff; padding: 16px 18px 20px; }
+.ch-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.ch-header h1 { margin: 0; color: var(--gula); }
+.ch-header p { margin: 4px 0 0; font-size: 14px; }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.ch-card { background: #fffdf6; border-radius: 16px; border: 3px solid #fff; box-shadow: 0 5px 0 var(--santan-dark); padding: 12px 14px 14px; display: flex; flex-direction: column; transition: transform .15s; }
+.ch-card:hover { transform: translateY(-3px); }
+.ch-card.talking { border-color: var(--pandan); }
+.ch-card.inactive .ch-stage canvas { filter: saturate(.55) opacity(.75); }
+.ch-stage { position: relative; display: grid; place-items: center; height: 240px; border-radius: 12px; cursor: pointer;
+  background: radial-gradient(ellipse 34% 7% at 50% 92%, rgba(107,58,30,.22), transparent), linear-gradient(180deg, #fbe3b4, #f7efd9 70%); }
+.ch-badge { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: bold; color: #fff; background: var(--pandan); border-radius: 999px; padding: 2px 9px; }
+.ch-badge.soon { background: #a99a86; }
+.ch-say { position: absolute; bottom: 10px; right: 10px; left: 10px; text-align: center; background: #fff; border-radius: 12px; padding: 6px 10px; font: bold 13px var(--font); color: var(--ink);
+  box-shadow: 0 3px 0 rgba(107,58,30,.2); opacity: 0; transform: translateY(6px) scale(.95); transition: opacity .2s, transform .2s; quotes: '“' '”'; pointer-events: none; }
+.ch-say.show { opacity: 1; transform: none; }
+.ch-say[data-kind]:not([data-kind=''])::before { content: attr(data-kind); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: var(--pandan-dark); }
+.ch-card h2 { margin: 10px 0 0; color: var(--gula); font-size: 22px; }
+.ch-role { font-weight: bold; color: var(--pandan-dark); font-size: 14px; }
+.ch-about { font-size: 14px; line-height: 1.4; margin: 6px 0 10px; flex: 1; }
+.ch-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ch-count { font-size: 12px; color: #8a7660; }
+.ch-play:disabled { background: #c9bfae; box-shadow: 0 3px 0 #a99a86; cursor: default; }

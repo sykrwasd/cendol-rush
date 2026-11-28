@@ -323,7 +323,8 @@ export class Game {
       if (c.state !== 'atCounter' || !c.persona || c.waitLinesSaid >= WAIT_LINE_AT.length) continue;
       if (this.time - c.arrivedAt < WAIT_LINE_AT[c.waitLinesSaid]) continue;
       c.waitLinesSaid += 1;
-      const w = personaWaitLine(c.persona);
+      const w = personaWaitLine(c.persona, Math.random, c.lastWaitFile);
+      c.lastWaitFile = w.file;
       this.bubbles.say(c, w.text);
       playVoice(w.file, PRIORITY.wait, { muted: sfx.isMuted() });
     }

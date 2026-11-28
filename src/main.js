@@ -10,6 +10,7 @@ import { HUD } from './ui/hud.js';
 import { OrderBubbles } from './ui/orderBubbles.js';
 import { FuzzyPanel } from './ui/fuzzyPanel.js';
 import { Sandbox } from './ui/sandbox.js';
+import { CharacterRoster } from './ui/characters.js';
 import { cendolConfig, evaluateSatisfaction } from './fuzzy/cendolFIS.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,7 @@ const customers = new CustomerManager(world.scene, {
 const screens = {
   start: $('screen-start'),
   sandbox: $('screen-sandbox'),
+  characters: $('screen-characters'),
   pause: $('screen-pause'),
   end: $('screen-end'),
   fuzzy: $('fuzzy-modal'),
@@ -122,6 +124,7 @@ function startDay() {
 }
 
 function toMenu() {
+  if (mode === 'characters') roster.hide(); // stops any voice still playing
   mode = 'menu';
   paused = false;
   game.stop();
@@ -184,7 +187,7 @@ const input = setupInput({
     if (down && (action === 'escape' || action === 'enter')) {
       if (!screens.fuzzy.classList.contains('hidden')) return closeFuzzy();
       if (action === 'escape' && mode === 'playing') return setPaused(!paused);
-      if (action === 'escape' && mode === 'sandbox') return toMenu();
+      if (action === 'escape' && (mode === 'sandbox' || mode === 'characters')) return toMenu();
       return;
     }
     if (down && action === 'pause') {
@@ -213,6 +216,15 @@ $('btn-sandbox').addEventListener('click', () => {
 });
 sandbox.onBack = toMenu;
 
+// character roster: 3D avatars + their recorded voices
+const roster = new CharacterRoster(screens.characters, { isMuted: () => sfx.isMuted(), onBack: toMenu });
+$('btn-characters').addEventListener('click', () => {
+  sfx.unlock();
+  mode = 'characters';
+  showScreen('characters');
+  roster.show();
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'playing' && !paused) setPaused(true);
 });
@@ -229,6 +241,7 @@ function frame() {
   else if (mode === 'playing') bubbles.update(game.time, game.selected);
   stall.update(dt, t);
   world.update(dt, t);
+  if (mode === 'characters') roster.update(dt, t);
   world.render();
   requestAnimationFrame(frame);
 }
@@ -236,4 +249,4 @@ showScreen('start');
 frame();
 
 // Handy for demos: window.cendol.fis.evaluate({...}) in the console
-window.cendol = { fis: { config: cendolConfig, evaluate: evaluateSatisfaction }, game, world };
+window.cendol = { fis: { config: cendolConfig, evaluate: evaluateSatisfaction }, game, world, roster };

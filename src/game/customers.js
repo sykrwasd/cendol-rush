@@ -49,8 +49,11 @@ export const CONDIMENT_INFO = {
   pulut: { label: 'Pulut', color: '#f4efe4', key: 'A' },
 };
 
-/** @param look { color, hat: 'songkok' | 'straw' | 'cap' | 'none' } */
-function buildBody({ color, hat = 'none' }) {
+/**
+ * The capsule customer model (also used for the character roster avatars).
+ * @param look { color, hat: 'songkok' | 'straw' | 'cap' | 'none' }
+ */
+export function buildBody({ color, hat = 'none' }) {
   const g = new THREE.Group();
   const skin = pick(SKIN);
   const body = mesh(new THREE.CapsuleGeometry(0.27, 0.62, 6, 14), color, { roughness: 0.6 });

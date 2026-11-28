@@ -27,6 +27,9 @@ export async function loadVoices() {
 
 export const voiceStatus = () => ({ recorded: available.size, enabled });
 
+/** Is this clip recorded? */
+export const hasVoice = (file) => available.has(file);
+
 /** Call fn(status) now and whenever the clip list is (re)loaded. */
 export function onVoiceStatus(fn) {
   listeners.add(fn);
@@ -47,17 +50,25 @@ export function stopVoice() {
 
 /**
  * Play a clip by file name (without .mp3).
- * @returns true if it plays, false if it is missing, muted or outranked by a line already playing
+ * @param opts.force  play even when in-game voices are switched off (e.g. the character roster)
+ * @param opts.onEnd  called when the clip finishes or is cut off
+ * @returns the playing Audio, or null if it is missing, muted or outranked by a line already playing
  */
-export function playVoice(file, priority = PRIORITY.order, { muted = false, delay = 0 } = {}) {
-  if (!enabled || muted || !file || !available.has(file)) return false;
-  if (current && !current.audio.ended && !current.audio.paused && current.priority > priority) return false;
+export function playVoice(file, priority = PRIORITY.order, { muted = false, delay = 0, force = false, onEnd } = {}) {
+  if ((!enabled && !force) || muted || !file || !available.has(file)) return null;
+  if (current && !current.audio.ended && !current.audio.paused && current.priority > priority) return null;
   stopVoice();
   const audio = new Audio(`voices/${file}.mp3`);
   audio.volume = 1;
+  if (onEnd) {
+    let done = false;
+    const finish = () => { if (!done) { done = true; onEnd(); } }; // browsers fire both at the end
+    audio.addEventListener('ended', finish);
+    audio.addEventListener('pause', finish); // also when another line cuts it off
+  }
   current = { audio, priority };
   const start = () => audio.play().catch(() => {}); // autoplay may be blocked before the first click
   if (delay) setTimeout(() => current?.audio === audio && start(), delay);
   else start();
-  return true;
+  return audio;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PERSONAS, PERSONA_IDS, ACTIVE_PERSONAS, allVoiceFiles, personaOrder, personaReaction, servingTags } from '../src/game/personas.js';
+import { PERSONAS, PERSONA_IDS, ACTIVE_PERSONAS, personaWaitLine, allVoiceFiles, personaOrder, personaReaction, servingTags } from '../src/game/personas.js';
 
 const base = { gula: 55, santan: 55, condiments: ['sagu'] };
 const orders = (id, n = 300) => Array.from({ length: n }, () => personaOrder(id, base));
@@ -86,6 +86,13 @@ describe('customer characters (voice script)', () => {
   it('only known characters are active', () => {
     expect(ACTIVE_PERSONAS.length).toBeGreaterThan(0);
     for (const id of ACTIVE_PERSONAS) expect(PERSONA_IDS).toContain(id);
+  });
+
+  it('a second waiting complaint is never the same as the first', () => {
+    for (let i = 0; i < 50; i++) {
+      const first = personaWaitLine('umar');
+      expect(personaWaitLine('umar', Math.random, first.file).file).not.toBe(first.file);
+    }
   });
 
   it('every line has text', () => {

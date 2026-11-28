@@ -69,7 +69,7 @@ Node 18 or newer is required.
 ### Customers and their voices
 
 Every customer is one of six characters, each voiced by a member of the team. **For now only
-Azhad, Thaqif and Akif come to the stall** (their voices are recorded); the others are switched on in
+Umar, Azhad, Thaqif and Akif come to the stall** (their voices are recorded); the others are switched on in
 `ACTIVE_PERSONAS` in `src/game/personas.js` once their recordings are in.
 
 | Character | Who they are |
