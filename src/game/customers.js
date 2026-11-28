@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mesh } from './scene.js';
 import { ORDER_MIN_ML, ORDER_MAX_ML, CONDIMENTS } from '../fuzzy/cendolFIS.js';
+import { PERSONAS, ACTIVE_PERSONAS, personaOrder } from './personas.js';
 
 // The camera looks along +z, so +x is screen-left: slot 1 is on the left.
 export const SLOT_X = [1.5, 0, -1.5];
@@ -48,7 +49,8 @@ export const CONDIMENT_INFO = {
   pulut: { label: 'Pulut', color: '#f4efe4', key: 'A' },
 };
 
-function buildBody(color) {
+/** @param look { color, hat: 'songkok' | 'straw' | 'cap' | 'none' } */
+function buildBody({ color, hat = 'none' }) {
   const g = new THREE.Group();
   const skin = pick(SKIN);
   const body = mesh(new THREE.CapsuleGeometry(0.27, 0.62, 6, 14), color, { roughness: 0.6 });
@@ -88,24 +90,23 @@ function buildBody(color) {
   }
 
   // headwear
-  const hat = Math.floor(Math.random() * 5);
-  if (hat === 0) {
+  if (hat === 'songkok') {
     const songkok = mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.13, 16), 0x1a1a1a);
     songkok.position.y = 1.2;
     g.add(songkok);
-  } else if (hat === 1) {
+  } else if (hat === 'straw') {
     const brim = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.02, 18), 0xe8c872, { flat: true });
     brim.position.y = 1.15;
     const crown = mesh(new THREE.ConeGeometry(0.24, 0.22, 14), 0xe0bb5a, { flat: true });
     crown.position.y = 1.26;
     g.add(brim, crown);
-  } else if (hat === 2) {
+  } else if (hat === 'tudung') {
     const tudung = mesh(new THREE.SphereGeometry(0.31, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), pick([0x7a4b9c, 0x3f7a6a, 0xd06a8a, 0x3a6fb0]));
     tudung.position.y = 0.88;
     tudung.rotation.x = -0.35;
     g.add(tudung);
     face.position.z = 0.06;
-  } else if (hat === 3) {
+  } else if (hat === 'cap') {
     const cap = mesh(new THREE.SphereGeometry(0.25, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), pick([0xc2412d, 0x3a6fb0, 0x2f5f24]));
     cap.position.y = 1.07;
     const peak = mesh(new THREE.BoxGeometry(0.26, 0.02, 0.18), cap.material.color.getHex());
@@ -125,10 +126,18 @@ function buildBody(color) {
 let nextId = 1;
 
 export class Customer {
-  constructor(order) {
+  /**
+   * @param order    { gula, santan, condiments }
+   * @param persona  character id from personas.js (who they are and what they say)
+   * @param orderLine the line they say when ordering
+   */
+  constructor(order, persona = null, orderLine = null) {
     this.id = nextId++;
     this.order = order;
-    this.group = buildBody(pick(BODY_COLORS));
+    this.persona = persona;
+    this.orderLine = orderLine;
+    this.waitLinesSaid = 0;
+    this.group = buildBody(persona ? PERSONAS[persona].look : { color: pick(BODY_COLORS), hat: 'none' });
     this.group.userData.customer = this;
     this.group.position.copy(SPAWN);
     this.path = [];
@@ -250,8 +259,17 @@ export class CustomerManager {
   }
 
   /** Spawn a new customer. Returns false if the queue is full and they walk past. */
+  /** One of the active characters, preferring one who is not already at the stall. */
+  pickPersona() {
+    const present = new Set([...this.all].map((c) => c.persona));
+    const free = ACTIVE_PERSONAS.filter((id) => !present.has(id));
+    return pick(free.length ? free : ACTIVE_PERSONAS);
+  }
+
   spawn() {
-    const c = new Customer(randomOrder());
+    const persona = this.pickPersona();
+    const { order, line } = personaOrder(persona, randomOrder());
+    const c = new Customer(order, persona, line);
     this.scene.add(c.group);
     this.all.add(c);
     if (this.queue.length >= MAX_QUEUE) {

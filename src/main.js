@@ -5,6 +5,7 @@ import { CustomerManager } from './game/customers.js';
 import { Game } from './game/game.js';
 import { setupInput } from './game/input.js';
 import { sfx } from './game/sfx.js';
+import { loadVoices, playVoice, stopVoice, setVoicesEnabled, onVoiceStatus, PRIORITY } from './game/voices.js';
 import { HUD } from './ui/hud.js';
 import { OrderBubbles } from './ui/orderBubbles.js';
 import { FuzzyPanel } from './ui/fuzzyPanel.js';
@@ -24,6 +25,8 @@ const customers = new CustomerManager(world.scene, {
   onArriveAtCounter: (c) => {
     bubbles.add(c);
     sfx.arrive(); // "ding-dong" + curious chirp
+    // then the character says their order, e.g. Akif "Bang, cendol durian satu!"
+    playVoice(c.orderLine?.file, PRIORITY.order, { muted: sfx.isMuted(), delay: 600 });
   },
   onWalkAway: (c) => {
     bubbles.walkAway(c);
@@ -57,12 +60,22 @@ const syncAutoPanel = (v) => {
 $('opt-autopanel').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 $('opt-autopanel-2').addEventListener('change', (e) => syncAutoPanel(e.target.checked));
 
+// recorded customer voices (public/voices/, listed by `npm run voices`)
+$('opt-voices').addEventListener('change', (e) => setVoicesEnabled(e.target.checked));
+onVoiceStatus(({ recorded }) => {
+  $('voice-status').textContent = recorded
+    ? `${recorded} of 90 voice clips recorded`
+    : 'No voice clips yet: customers chirp instead. Add recordings to public/voices and run npm run voices.';
+});
+loadVoices();
+
 let paused = false;
 let mode = 'menu'; // menu | sandbox | playing | ended
 
 function setPaused(p, screen = 'pause') {
   paused = p;
   if (p) {
+    if (screen === 'pause') stopVoice(); // let a reaction finish under the fuzzy panel
     input.releaseAll();
     game.stopPouring();
     showScreen(screen);
@@ -158,7 +171,11 @@ const input = setupInput({
   onAction: (action, down, payload) => {
     if (down) sfx.unlock();
     // global keys
-    if (down && action === 'mute') return hud.toast(sfx.toggleMute() ? 'Sound off 🔇' : 'Sound on 🔊');
+    if (down && action === 'mute') {
+      const muted = sfx.toggleMute();
+      if (muted) stopVoice();
+      return hud.toast(muted ? 'Sound off 🔇' : 'Sound on 🔊');
+    }
     if (down && action === 'fuzzy') {
       if (!screens.fuzzy.classList.contains('hidden')) return closeFuzzy();
       if (mode === 'playing' || mode === 'ended') return openFuzzy();

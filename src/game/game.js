@@ -6,6 +6,11 @@ import { evaluateSatisfaction, pourAccuracy, iceTemperature, condimentMatch, CON
 import { aggregate, centroid, clamp, dominantTerm } from '../fuzzy/engine.js';
 import { sfx } from './sfx.js';
 import { reactionLine } from './customerLines.js';
+import { personaReaction, personaWaitLine } from './personas.js';
+import { playVoice, stopVoice, PRIORITY } from './voices.js';
+
+/** Seconds at the counter after which a customer complains (once at each). */
+export const WAIT_LINE_AT = [40, 90];
 
 export const DAY_LENGTH = 180; // seconds (3 minutes)
 export const POUR_RATE = 25; // ml per second while holding
@@ -69,6 +74,7 @@ export class Game {
   stop() {
     this.phase = 'idle';
     this.stopPouring();
+    stopVoice();
   }
 
   get avg() {
@@ -240,10 +246,14 @@ export class Game {
 
     this.customers.dismiss(c, kind);
     this.bubbles.remove(c);
-    // e.g. "Thank you!" / "It's okay, I guess." / "Hey, where's my durian?"
-    const line = reactionLine(kind, { order: c.order, added: b.condiments, inputs });
+    // The character's own line for this reaction, picked to fit what went wrong
+    // (e.g. Akif "MANA DURIAN SAYA?!" when the durian was forgotten); a generic line otherwise.
+    const ctx = { order: c.order, added: b.condiments, inputs, poured: { gula: b.gula, santan: b.santan } };
+    const said = c.persona ? personaReaction(c.persona, kind, ctx) : null;
+    const line = said?.text ?? reactionLine(kind, ctx);
     this.bubbles.reaction(c, kind, satisfaction, tip, line);
     sfx.react(kind); // chirpy chatter + happy sparkle / neutral "hmm-hm" / angry grumble
+    playVoice(said?.file, PRIORITY.reaction, { muted: sfx.isMuted(), delay: 150 });
     setTimeout(() => sfx.cash(), 350);
 
     this.stopPouring();
@@ -308,6 +318,15 @@ export class Game {
 
     // customers
     this.customers.update(dt, t, this.time);
+    // customers who wait too long complain ("Lambat lah bang...")
+    for (const c of this.customers.all) {
+      if (c.state !== 'atCounter' || !c.persona || c.waitLinesSaid >= WAIT_LINE_AT.length) continue;
+      if (this.time - c.arrivedAt < WAIT_LINE_AT[c.waitLinesSaid]) continue;
+      c.waitLinesSaid += 1;
+      const w = personaWaitLine(c.persona);
+      this.bubbles.say(c, w.text);
+      playVoice(w.file, PRIORITY.wait, { muted: sfx.isMuted() });
+    }
     this.autoSelect();
     for (const c of this.customers.all) c.selected = c === this.selected;
     this.bubbles.update(this.time, this.selected);

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "export-fis": "node scripts/export-fis.js"
+    "export-fis": "node scripts/export-fis.js",
+    "voices": "node scripts/voices.js"
   },
   "dependencies": {
     "three": "^0.187.0"

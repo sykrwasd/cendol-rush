@@ -2,3 +2,4 @@ node_modules
 dist
 video/build
 video/out
+voices-raw/

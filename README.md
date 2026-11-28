@@ -66,6 +66,40 @@ Node 18 or newer is required.
   A short text line under the reaction emoji says what the customer thinks (e.g. *"Thank you!"*,
   *"Hey, where's my durian?"*). Mute everything with `M`.
 
+### Customers and their voices
+
+Every customer is one of six characters, each voiced by a member of the team. **For now only
+Azhad and Thaqif come to the stall** (their voices are recorded); the others are switched on in
+`ACTIVE_PERSONAS` in `src/game/personas.js` once their recordings are in.
+
+| Character | Who they are |
+|---|---|
+| **Umar** | Pelanggan tetap: friendly regular |
+| **Azhad** | Pakcik: slow old uncle, calls you "nak" |
+| **Thaqif** | Student kelam-kabut: always late for class |
+| **Akif** | Peminat durian: always wants durian |
+| **Afiq** | Kaki diet: picky about sugar and santan |
+| **Farhan** | Drama king: chill orders, dramatic reactions |
+
+* **Orders match what they say.** Afiq's *"Santan kurang sikit, saya diet"* gives a low-santan order,
+  Akif always asks for durian, and Thaqif's *"Takyah letak apa-apa"* has no condiments.
+* **Reactions fit what happened.** The FIS decides happy / so-so / angry, and the character then
+  picks a line that fits the bowl. Akif shouts *"MANA DURIAN SAYA?!"* only if the durian was
+  forgotten, Afiq says *"Saya cakap kurang gula!"* only if it is too sweet, and Thaqif's
+  *"Laju! Terima kasih bang!"* is for fast service.
+* **Waiting:** after 40 s and again after 90 s at the counter, customers complain
+  (*"Lambat lah bang..."*).
+* The line is always shown as text in their bubble. If a recording exists, it also plays.
+  Lines that haven't been recorded yet stay text-only. Turn voices off on the start screen, or
+  mute with `M`.
+
+**Adding recordings** (file names as in the voice script, e.g. `akif_angry_1`):
+
+1. Put the files in `voices-raw/`, in any format (m4a, mp3, wav…). Sub-folders, letter case and
+   phone double extensions (`.m4a.mp4`) are all fine.
+2. Run `npm run voices`. It trims the silence, evens out the volume, saves MP3s to
+   `public/voices/`, and lists which lines are still missing.
+
 ### Fuzzy Logic Sandbox
 
 On the start screen, **Fuzzy Logic Sandbox** opens five sliders for the five inputs (condimentMatch also has a
@@ -89,7 +123,9 @@ src/
     game.js         day loop, preparation steps, serving, scoring
     input.js        keyboard, mouse, touch and raycast picking
     sfx.js          synthesised WebAudio sound effects
-    customerLines.js text line shown under each reaction (thank you, complaints)
+    personas.js     the six characters: their lines, the orders they imply, reaction picking
+    voices.js       plays recorded voice clips (skips lines not recorded yet)
+    customerLines.js generic reaction line if a character has none that fits
   ui/
     fuzzyPanel.js   fuzzy explanation panel (logic transparency)
     mfChart.js      2D-canvas membership-function and output charts
@@ -99,6 +135,8 @@ src/
   main.js           wires everything together
 tests/fuzzy.test.js Vitest tests for the FIS
 tests/customerLines.test.js tests for the reaction lines
+tests/personas.test.js tests for the characters (orders match lines, reactions fit)
+scripts/voices.js   npm run voices: prepares recordings and lists missing ones
 scripts/export-fis.js writes fis-config.json
 fis-config.json     the FIS config as JSON, for the progress report
 ```

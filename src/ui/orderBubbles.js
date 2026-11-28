@@ -3,6 +3,7 @@
  */
 import * as THREE from 'three';
 import { describeOrder, CONDIMENT_INFO } from '../game/customers.js';
+import { PERSONAS } from '../game/personas.js';
 
 
 const BAR_MAX = 100; // bars are drawn on a 0–100 ml scale (same as the pour meters)
@@ -35,7 +36,8 @@ export class OrderBubbles {
           .join('')}</div>`
       : '';
     el.innerHTML = `
-      <div class="bubble-head"><span class="slot">${customer.slot + 1}</span><span class="wait">0s</span></div>
+      <div class="bubble-head"><span class="slot">${customer.slot + 1}</span><span class="who"></span><span class="wait">0s</span></div>
+      <q class="bubble-say"></q>
       <div class="bubble-desc">${describeOrder(customer.order)}</div>
       <div class="obar gula"><b>🍯</b><div class="obar-track"><i style="width:${(gula / BAR_MAX) * 100}%"></i></div><span>${gula}ml</span></div>
       <div class="obar santan"><b>🥥</b><div class="obar-track"><i style="width:${(santan / BAR_MAX) * 100}%"></i></div><span>${santan}ml</span></div>
@@ -44,8 +46,28 @@ export class OrderBubbles {
       e.stopPropagation();
       this.onSelect(customer);
     });
+    // who they are and what they said (textContent: never parsed as HTML)
+    const p = customer.persona && PERSONAS[customer.persona];
+    const who = el.querySelector('.who');
+    if (p) {
+      who.textContent = p.name;
+      who.title = p.role;
+    } else who.remove();
+    const say = el.querySelector('.bubble-say');
+    if (customer.orderLine) say.textContent = customer.orderLine.text;
+    else say.remove();
     this.root.appendChild(el);
-    this.map.set(customer, { el, wait: el.querySelector('.wait') });
+    this.map.set(customer, { el, wait: el.querySelector('.wait'), say: customer.orderLine ? say : null });
+  }
+
+  /** Replace what the customer is saying in their bubble (e.g. a "hurry up" line). */
+  say(customer, text) {
+    const b = this.map.get(customer);
+    if (!b?.say) return;
+    b.say.textContent = text;
+    b.say.classList.remove('complain');
+    void b.say.offsetWidth; // restart the pop animation
+    b.say.classList.add('complain');
   }
 
   remove(customer) {

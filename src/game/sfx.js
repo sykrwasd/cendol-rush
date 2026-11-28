@@ -74,6 +74,7 @@ const TOPPING_PITCH = { durian: 330, sagu: 520, pulut: 420 };
 
 export const sfx = {
   unlock: () => ac(),
+  isMuted: () => muted,
   toggleMute: () => {
     muted = !muted;
     sfx.pour(false);
