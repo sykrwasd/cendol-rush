@@ -3,7 +3,7 @@
  */
 let ctx = null;
 let muted = false;
-let pourNode = null;
+const pours = {}; // which -> { src, gain, timer } while that syrup is pouring
 
 function ac() {
   if (!ctx) {
@@ -53,6 +53,86 @@ function noise(dur, filterFreq, vol = 0.12) {
 }
 
 // ---------------------------------------------------------------------------
+// Liquid pour: a soft, smooth stream (low-passed brown noise, not hissy white noise)
+// plus little rising "bloop" bubbles. Gula is thick syrup: lower, slower glugs.
+// Santan is thinner: lighter, quicker bubbles.
+// ---------------------------------------------------------------------------
+
+const POUR = {
+  santan: { stream: 700, streamVol: 0.03, bubble: [330, 620], every: [80, 190], bubbleVol: 0.07, rise: 1.9 },
+  gula: { stream: 380, streamVol: 0.04, bubble: [170, 330], every: [140, 300], bubbleVol: 0.09, rise: 1.6 },
+};
+
+let brown = null; // 2 s of brown noise, made once
+function brownNoise(a) {
+  if (brown) return brown;
+  brown = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+  const d = brown.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; // integrated noise: deep and soft
+    d[i] = last * 3.5;
+  }
+  return brown;
+}
+
+/** One liquid "bloop": a short sine that slides up, like a bubble popping in syrup. */
+function bubble(a, f, rise, vol) {
+  const t = a.currentTime;
+  const o = a.createOscillator();
+  const g = a.createGain();
+  const dur = 0.05 + Math.random() * 0.05;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * rise, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol * (0.6 + Math.random() * 0.4), t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function startPour(which) {
+  const a = ac();
+  if (!a || muted || pours[which]) return;
+  const p = POUR[which] ?? POUR.santan;
+  const src = a.createBufferSource();
+  src.buffer = brownNoise(a);
+  src.loop = true;
+  const lp = a.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = p.stream;
+  lp.Q.value = 0.5;
+  const gain = a.createGain();
+  gain.gain.setValueAtTime(0.0001, a.currentTime);
+  gain.gain.exponentialRampToValueAtTime(p.streamVol, a.currentTime + 0.12); // ease in
+  src.connect(lp).connect(gain).connect(a.destination);
+  src.start();
+  const state = { src, gain, timer: null };
+  pours[which] = state;
+  const glug = () => {
+    if (pours[which] !== state) return;
+    bubble(a, p.bubble[0] + Math.random() * (p.bubble[1] - p.bubble[0]), p.rise, p.bubbleVol);
+    state.timer = setTimeout(glug, p.every[0] + Math.random() * (p.every[1] - p.every[0]));
+  };
+  state.timer = setTimeout(glug, 60);
+}
+
+function stopPour(which) {
+  const state = pours[which];
+  if (!state) return;
+  delete pours[which];
+  clearTimeout(state.timer);
+  const a = ac();
+  const t = a.currentTime;
+  state.gain.gain.cancelScheduledValues(t);
+  state.gain.gain.setValueAtTime(Math.max(0.0001, state.gain.gain.value), t);
+  state.gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.15); // ease out, no click
+  try { state.src.stop(t + 0.16); } catch { /* already stopped */ }
+}
+
+// ---------------------------------------------------------------------------
 // Cute sound effects (no speech). Customers "chatter" with quick chirps whose pitch
 // contour follows their mood, plus a little jingle per moment.
 // ---------------------------------------------------------------------------
@@ -77,7 +157,7 @@ export const sfx = {
   isMuted: () => muted,
   toggleMute: () => {
     muted = !muted;
-    sfx.pour(false);
+    for (const w of Object.keys(pours)) stopPour(w);
     return muted;
   },
   click: () => tone(660, 0.06, 'triangle', 0.08),
@@ -90,15 +170,8 @@ export const sfx = {
     tone(f, 0.09, 'sine', 0.14, 0, added ? f * 0.8 : -f * 0.4);
     tone(f * 1.5, 0.07, 'sine', 0.08, 0.06, added ? f : -f * 0.5);
   },
-  pour: (on) => {
-    if (on && !pourNode && !muted) {
-      pourNode = noise(8, 900, 0.07);
-      if (pourNode) pourNode.src.loop = true;
-    } else if (!on && pourNode) {
-      try { pourNode.src.stop(); } catch { /* already stopped */ }
-      pourNode = null;
-    }
-  },
+  /** Start or stop the pouring sound for 'santan' or 'gula'. */
+  pour: (which, on) => (on ? startPour(which) : stopPour(which)),
   /** Customer reaches the counter: shop-door "ding-dong" and a curious chirp. */
   arrive: () => {
     tone(1319, 0.25, 'sine', 0.08);

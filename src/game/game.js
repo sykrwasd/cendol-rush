@@ -216,7 +216,7 @@ export class Game {
     if (this.pouring[which] === on) return;
     this.pouring[which] = on;
     this.stall.setPouring(which, on);
-    sfx.pour(this.pouring.santan || this.pouring.gula);
+    sfx.pour(which, on); // liquid pour: thick glugs for gula, lighter for santan
   }
 
   stopPouring() {
