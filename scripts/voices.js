@@ -4,7 +4,7 @@
 //
 // 1. Put recordings in voices-raw/ (any format: mp3, m4a, wav, ogg, aac, …), named as in the
 //    voice script, e.g. akif_angry_1.m4a. Sub-folders (voices-raw/akif/…), letter case and
-//    double extensions from phones (thaqif_order_1.m4a.mp4) are all fine.
+//    double extensions from phones (thaqif_order_1.m4a.mp4, akif_order_1.mp3.mpeg) are all fine.
 // 2. Each one is trimmed (silence at both ends), volume-levelled and saved as
 //    public/voices/<name>.mp3. Needs ffmpeg on PATH.
 // 3. public/voices/manifest.json lists the clips that exist; the game only plays those.
@@ -17,7 +17,7 @@ import { PERSONAS, PERSONA_IDS, allVoiceFiles } from '../src/game/personas.js';
 const root = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const RAW = join(root, 'voices-raw');
 const OUT = join(root, 'public', 'voices');
-const AUDIO = new Set(['.mp3', '.m4a', '.wav', '.ogg', '.oga', '.opus', '.aac', '.webm', '.mp4', '.3gp', '.amr', '.flac', '.wma']);
+const AUDIO = new Set(['.mp3', '.mpeg', '.mpga', '.mp2', '.caf', '.aif', '.aiff', '.m4a', '.wav', '.ogg', '.oga', '.opus', '.aac', '.webm', '.mp4', '.3gp', '.amr', '.flac', '.wma']);
 mkdirSync(RAW, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 

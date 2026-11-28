@@ -79,8 +79,9 @@ export const PERSONAS = {
       L('akif_order_4', 'Takde durian, saya tak nak.', { order: { include: ['durian'] } }),
     ],
     wait: [L('akif_wait_1', 'Dah bau durian, tapi cendol tak sampai lagi...'), L('akif_wait_2', 'Bang, durian saya mana?'), L('akif_wait_3', 'Tunggu durian pun lama ni.')],
-    happy: [L('akif_happy_1', 'Durian dia, fuh! Padu!'), L('akif_happy_2', 'Ni lah syurga durian!'), L('akif_happy_3', 'Raja buah, raja cendol!')],
-    soso: [L('akif_soso_1', 'Durian sikit sangat lah bang.'), L('akif_soso_2', 'Boleh, tapi durian kurang.')],
+    // his happy lines praise the durian, so they need it to be in the bowl
+    happy: [L('akif_happy_1', 'Durian dia, fuh! Padu!', { when: 'has:durian' }), L('akif_happy_2', 'Ni lah syurga durian!', { when: 'has:durian' }), L('akif_happy_3', 'Raja buah, raja cendol!', { when: 'has:durian' })],
+    soso: [L('akif_soso_1', 'Durian sikit sangat lah bang.'), L('akif_soso_2', 'Boleh, tapi durian kurang.', { when: 'missing:durian' })],
     angry: [
       L('akif_angry_1', 'MANA DURIAN SAYA?!', { when: 'missing:durian' }),
       L('akif_angry_2', 'Cendol tanpa durian? Tak boleh!', { when: 'missing:durian' }),
@@ -122,10 +123,10 @@ export const PERSONAS = {
 export const PERSONA_IDS = Object.keys(PERSONAS);
 
 /**
- * Who actually comes to the stall. For now only the two characters whose voices are recorded;
- * add 'umar', 'akif', 'afiq', 'farhan' back here once their recordings are in.
+ * Who actually comes to the stall: the characters whose voices are recorded so far.
+ * Add 'umar', 'afiq', 'farhan' here once their recordings are in.
  */
-export const ACTIVE_PERSONAS = ['azhad', 'thaqif'];
+export const ACTIVE_PERSONAS = ['azhad', 'thaqif', 'akif'];
 
 /** Every line's file name, e.g. "umar_order_1" (90 in total). */
 export function allVoiceFiles() {
@@ -161,7 +162,8 @@ export function personaOrder(personaId, base, rnd = Math.random) {
 export function servingTags({ order = {}, added = [], inputs = {}, poured = {} } = {}) {
   const tags = new Set();
   const requested = order.condiments ?? [];
-  for (const c of requested) if (!added.includes(c)) tags.add(`missing:${c}`).add('missing');
+  for (const c of requested) tags.add(added.includes(c) ? `has:${c}` : `missing:${c}`);
+  if (requested.some((c) => !added.includes(c))) tags.add('missing');
   for (const c of added) if (!requested.includes(c)) tags.add(`extra:${c}`);
   if (inputs.iceTemp >= 6) tags.add('melted');
   if (inputs.waitTime >= 60) tags.add('slow');
@@ -188,12 +190,17 @@ const fits = (line, tags) => {
  * @returns a line, or null if none of theirs fits (the caller then uses a generic one)
  */
 export function personaReaction(personaId, kind, ctx = {}, rnd = Math.random) {
-  const lines = PERSONAS[personaId][kind === 'neutral' ? 'soso' : kind];
+  const p = PERSONAS[personaId];
+  const lines = p[kind === 'neutral' ? 'soso' : kind];
   const tags = servingTags(ctx);
   const specific = lines.filter((l) => fits(l, tags));
   if (specific.length) return pick(specific, rnd);
   const general = lines.filter((l) => !l.when);
-  return general.length ? pick(general, rnd) : null;
+  if (general.length) return pick(general, rnd);
+  // nothing of this mood fits, e.g. Akif is happy overall but his durian is missing:
+  // a so-so line about exactly that ("Boleh, tapi durian kurang.") is the honest answer
+  const soso = kind === 'neutral' ? [] : p.soso.filter((l) => fits(l, tags));
+  return soso.length ? pick(soso, rnd) : null;
 }
 
 /** A "hurry up" line for a customer who has waited too long. */

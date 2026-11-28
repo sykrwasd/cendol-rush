@@ -46,6 +46,7 @@ describe('customer characters (voice script)', () => {
       poured: { gula: 55, santan: 50 },
     });
     expect([...tags].sort()).toEqual(['extra:sagu', 'melted', 'missing', 'missing:durian', 'slow', 'tooSweet'].sort());
+    expect(servingTags({ order: { condiments: ['durian'] }, added: ['durian'] }).has('has:durian')).toBe(true);
   });
 
   it('reactions fit the situation', () => {
@@ -63,6 +64,16 @@ describe('customer characters (voice script)', () => {
     // generic lines when nothing specific applies
     expect(personaReaction('farhan', 'happy', {}, first).file).toBe('farhan_happy_1');
     expect(personaReaction('umar', 'neutral', {}, first).file).toBe('umar_soso_1');
+  });
+
+  it('Akif only praises durian that is actually in the bowl', () => {
+    const withDurian = { order: { condiments: ['durian', 'sagu'] }, added: ['durian', 'sagu'] };
+    const noDurian = { order: { condiments: ['durian', 'sagu'] }, added: ['sagu'] };
+    expect(personaReaction('akif', 'happy', withDurian, () => 0).file).toBe('akif_happy_1');
+    // happy overall (fast, accurate) but no durian -> his "boleh, tapi durian kurang" line instead
+    expect(personaReaction('akif', 'happy', noDurian, () => 0).file).toBe('akif_soso_2');
+    expect(personaReaction('akif', 'neutral', noDurian, () => 0).file).toBe('akif_soso_2');
+    expect(personaReaction('akif', 'neutral', withDurian, () => 0).file).toBe('akif_soso_1');
   });
 
   it('returns null when none of the character\'s lines fit (caller uses a generic line)', () => {
