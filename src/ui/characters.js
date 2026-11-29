@@ -7,7 +7,8 @@
  * 2D canvas, so six cards cost one WebGL context.
  */
 import * as THREE from 'three';
-import { PERSONAS, PERSONA_IDS, ACTIVE_PERSONAS, linesOf } from '../game/personas.js';
+import { PERSONAS, PERSONA_IDS, linesOf } from '../game/personas.js';
+import { isInLineup, setInLineup, resetLineup, lineup, lineupChanged } from '../game/lineup.js';
 import { buildBody } from '../game/customers.js';
 import { hasVoice, playVoice, stopVoice, PRIORITY } from '../game/voices.js';
 
@@ -50,13 +51,20 @@ export class CharacterRoster {
         <header class="ch-header">
           <div>
             <h1>Characters</h1>
-            <p>Meet the regulars of Cendol Rush. Press 🔊 to hear a random line in their own voice.</p>
+            <p>Meet the regulars of Cendol Rush. Press 🔊 to hear a random line in their own voice.
+              Use the switch to choose who comes to the stall.</p>
+            <div class="ch-lineup"><span class="ch-lineup-count"></span>
+              <button class="btn small ghost" data-act="reset">↺ Reset lineup</button></div>
           </div>
           <button class="btn ghost" data-act="back">← Back to menu</button>
         </header>
         <div class="ch-grid"></div>
       </div>`;
     root.querySelector('[data-act="back"]').addEventListener('click', () => this.onBack?.());
+    root.querySelector('[data-act="reset"]').addEventListener('click', () => {
+      resetLineup();
+      this.refresh();
+    });
 
     this.cards = PERSONA_IDS.map((id, i) => this.buildCard(id, i));
   }
@@ -77,7 +85,10 @@ export class CharacterRoster {
       <div class="ch-foot">
         <span class="ch-count"></span>
         <button class="btn small ch-play" title="Play a random line">🔊 Play voice</button>
-      </div>`;
+      </div>
+      <label class="ch-toggle" title="Does this character come to the stall?">
+        <input type="checkbox"><span class="ch-switch"></span><span class="ch-toggle-text"></span>
+      </label>`;
     // text from data: set with textContent
     el.querySelector('h2').textContent = p.name;
     el.querySelector('.ch-role').textContent = p.role;
@@ -105,6 +116,14 @@ export class CharacterRoster {
     };
     card.button.addEventListener('click', () => this.speak(card));
     el.querySelector('.ch-stage').addEventListener('click', () => this.speak(card));
+    card.toggle = el.querySelector('.ch-toggle input');
+    card.toggle.addEventListener('change', () => {
+      if (!setInLineup(id, card.toggle.checked)) {
+        card.toggle.checked = true; // the last one in the lineup stays on
+        this.showLine(card, 'At least one customer has to stay in the game!');
+      }
+      this.refresh();
+    });
     return card;
   }
 
@@ -112,14 +131,19 @@ export class CharacterRoster {
   refresh() {
     for (const c of this.cards) {
       const recorded = linesOf(c.id).filter((l) => hasVoice(l.file));
-      const active = ACTIVE_PERSONAS.includes(c.id);
+      const active = isInLineup(c.id);
       c.recorded = recorded;
       c.el.classList.toggle('inactive', !active);
-      c.el.querySelector('.ch-badge').textContent = active ? 'In the game' : recorded.length ? 'Not in the game' : 'Coming soon';
+      c.toggle.checked = active;
+      c.el.querySelector('.ch-toggle-text').textContent = active ? 'In the game' : 'Day off';
+      c.el.querySelector('.ch-badge').textContent = active ? 'In the game' : recorded.length ? 'Day off' : 'Coming soon';
       c.el.querySelector('.ch-badge').classList.toggle('soon', !active);
       c.el.querySelector('.ch-count').textContent = recorded.length ? `${recorded.length}/15 lines recorded` : 'Not recorded yet';
       c.button.disabled = !recorded.length;
     }
+    const n = lineup().length;
+    this.root.querySelector('.ch-lineup-count').textContent = `${n} of ${this.cards.length} characters in the game`;
+    this.root.querySelector('[data-act="reset"]').hidden = !lineupChanged();
   }
 
   /** Play a random recorded line of this character and animate them talking. */
