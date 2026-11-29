@@ -68,8 +68,7 @@ Node 18 or newer is required.
 
 ### Customers and their voices
 
-Every customer is one of six characters, each voiced by a member of the team (all 90 lines are
-recorded). Who comes to the stall is set in `ACTIVE_PERSONAS` in `src/game/personas.js`. The same
+Every customer is one of the characters below, each voiced by a member of the team. Who comes to the stall is set in `ACTIVE_PERSONAS` in `src/game/personas.js`. The same
 character is never at the stall twice at once, and whoever has come least often today comes next.
 
 | Character | Who they are |
@@ -80,6 +79,7 @@ character is never at the stall twice at once, and whoever has come least often 
 | **Akif** | Peminat durian: always wants durian |
 | **Afiq** | Kaki diet: picky about sugar and santan |
 | **Farhan** | Drama king: chill orders, dramatic reactions |
+| **Afiqah** | Foodie: rates everything out of ten, wants the perfect photo (coming soon, not recorded yet) |
 
 * **Orders match what they say.** Afiq's *"Santan kurang sikit, saya diet"* gives a low-santan order,
   Akif always asks for durian, and Thaqif's *"Takyah letak apa-apa"* has no condiments.
@@ -123,7 +123,7 @@ src/
     game.js         day loop, preparation steps, serving, scoring
     input.js        keyboard, mouse, touch and raycast picking
     sfx.js          synthesised WebAudio sound effects
-    personas.js     the six characters: their lines, the orders they imply, reaction picking
+    personas.js     the characters: their lines, the orders they imply, reaction picking
     voices.js       plays recorded voice clips (skips lines not recorded yet)
     customerLines.js generic reaction line if a character has none that fits
   ui/

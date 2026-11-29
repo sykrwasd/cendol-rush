@@ -5,12 +5,12 @@ const base = { gula: 55, santan: 55, condiments: ['sagu'] };
 const orders = (id, n = 300) => Array.from({ length: n }, () => personaOrder(id, base));
 
 describe('customer characters (voice script)', () => {
-  it('has the 6 characters with 15 lines each, 90 unique file names', () => {
-    expect(PERSONA_IDS).toEqual(['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan']);
+  it('has the 7 characters with 15 lines each, 105 unique file names', () => {
+    expect(PERSONA_IDS).toEqual(['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan', 'afiqah']);
     const files = allVoiceFiles();
-    expect(files.length).toBe(90);
-    expect(new Set(files).size).toBe(90);
-    for (const f of files) expect(f).toMatch(/^(umar|azhad|thaqif|akif|afiq|farhan)_(order|wait|happy|soso|angry)_[1-4]$/);
+    expect(files.length).toBe(105);
+    expect(new Set(files).size).toBe(105);
+    for (const f of files) expect(f).toMatch(/^(umar|azhad|thaqif|akif|afiq|farhan|afiqah)_(order|wait|happy|soso|angry)_[1-4]$/);
   });
 
   it('orders match what the line says', () => {
@@ -23,6 +23,7 @@ describe('customer characters (voice script)', () => {
     for (const { order, line } of orders('azhad')) if (line.file === 'azhad_order_3') expect(order.condiments).toContain('pulut');
     for (const { order, line } of orders('farhan')) if (line.file === 'farhan_order_3') expect(order.condiments).toContain('sagu');
     for (const { order, line } of orders('umar')) if (line.file === 'umar_order_3') expect(order.gula).toBeGreaterThanOrEqual(65);
+    for (const { order, line } of orders('afiqah')) if (line.file === 'afiqah_order_4') expect(order.condiments).toEqual(['sagu', 'pulut']); // nak rasa semua
   });
 
   it('orders stay valid (30–80 ml, multiples of 5, at most 2 condiments)', () => {

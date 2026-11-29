@@ -11,6 +11,7 @@ import { OrderBubbles } from './ui/orderBubbles.js';
 import { FuzzyPanel } from './ui/fuzzyPanel.js';
 import { Sandbox } from './ui/sandbox.js';
 import { CharacterRoster } from './ui/characters.js';
+import { allVoiceFiles } from './game/personas.js';
 import { cendolConfig, evaluateSatisfaction } from './fuzzy/cendolFIS.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,7 +67,7 @@ $('opt-autopanel-2').addEventListener('change', (e) => syncAutoPanel(e.target.ch
 $('opt-voices').addEventListener('change', (e) => setVoicesEnabled(e.target.checked));
 onVoiceStatus(({ recorded }) => {
   $('voice-status').textContent = recorded
-    ? `${recorded} of 90 voice clips recorded`
+    ? `${recorded} of ${allVoiceFiles().length} voice clips recorded`
     : 'No voice clips yet: customers chirp instead. Add recordings to public/voices and run npm run voices.';
 });
 loadVoices();

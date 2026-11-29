@@ -51,9 +51,9 @@ export const CONDIMENT_INFO = {
 
 /**
  * The capsule customer model (also used for the character roster avatars).
- * @param look { color, hat: 'songkok' | 'straw' | 'cap' | 'none' }
+ * @param look { color, hat: 'songkok' | 'straw' | 'cap' | 'tudung' | 'none', hatColor? }
  */
-export function buildBody({ color, hat = 'none' }) {
+export function buildBody({ color, hat = 'none', hatColor }) {
   const g = new THREE.Group();
   const skin = pick(SKIN);
   const body = mesh(new THREE.CapsuleGeometry(0.27, 0.62, 6, 14), color, { roughness: 0.6 });
@@ -104,9 +104,18 @@ export function buildBody({ color, hat = 'none' }) {
     crown.position.y = 1.26;
     g.add(brim, crown);
   } else if (hat === 'tudung') {
-    const tudung = mesh(new THREE.SphereGeometry(0.31, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), pick([0x7a4b9c, 0x3f7a6a, 0xd06a8a, 0x3a6fb0]));
+    // A cap over the top of the head plus a drape round the sides and back, open at the
+    // front so the face shows (+z is the face; phi = PI/2 points that way in SphereGeometry).
+    const col = hatColor ?? pick([0x7a4b9c, 0x3f7a6a, 0xd06a8a, 0x3a6fb0]);
+    const opts = { mat: { side: THREE.DoubleSide } };
+    const open = Math.PI * 0.3; // half-width of the face opening
+    const tudung = new THREE.Group();
+    const cap = mesh(new THREE.SphereGeometry(0.31, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.3), col, opts);
+    const drape = mesh(new THREE.SphereGeometry(0.31, 20, 14, Math.PI / 2 + open, Math.PI * 2 - 2 * open, 0, Math.PI * 0.68), col, opts);
+    drape.scale.set(1.04, 1.08, 1.04); // falls a little wider and lower than the head
+    tudung.add(cap, drape);
     tudung.position.y = 0.88;
-    tudung.rotation.x = -0.35;
+    tudung.rotation.x = -0.12;
     g.add(tudung);
     face.position.z = 0.06;
   } else if (hat === 'cap') {
