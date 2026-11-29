@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { mesh } from './scene.js';
 import { ORDER_MIN_ML, ORDER_MAX_ML, CONDIMENTS } from '../fuzzy/cendolFIS.js';
-import { PERSONAS, ACTIVE_PERSONAS, personaOrder } from './personas.js';
+import { PERSONAS, personaOrder } from './personas.js';
+import { lineup } from './lineup.js';
 
 // The camera looks along +z, so +x is screen-left: slot 1 is on the left.
 export const SLOT_X = [1.5, 0, -1.5];
@@ -273,7 +274,7 @@ export class CustomerManager {
    */
   pickPersona() {
     const present = new Set([...this.all].map((c) => c.persona)); // includes people still walking away
-    const free = ACTIVE_PERSONAS.filter((id) => !present.has(id));
+    const free = lineup().filter((id) => !present.has(id)); // only characters switched on
     if (!free.length) return null;
     const fewest = Math.min(...free.map((id) => this.appearances[id] ?? 0));
     return pick(free.filter((id) => (this.appearances[id] ?? 0) === fewest));
