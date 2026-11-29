@@ -69,7 +69,7 @@ Node 18 or newer is required.
 ### Customers and their voices
 
 Every customer is one of six characters, each voiced by a member of the team. **For now only
-Umar, Azhad, Thaqif and Akif come to the stall** (their voices are recorded); the others are switched on in
+Umar, Azhad, Thaqif, Akif and Farhan come to the stall** (their voices are recorded); the others are switched on in
 `ACTIVE_PERSONAS` in `src/game/personas.js` once their recordings are in.
 
 | Character | Who they are |
@@ -87,8 +87,8 @@ Umar, Azhad, Thaqif and Akif come to the stall** (their voices are recorded); th
   picks a line that fits the bowl. Akif shouts *"MANA DURIAN SAYA?!"* only if the durian was
   forgotten, Afiq says *"Saya cakap kurang gula!"* only if it is too sweet, and Thaqif's
   *"Laju! Terima kasih bang!"* is for fast service.
-* **Waiting:** after 40 s and again after 90 s at the counter, customers complain
-  (*"Lambat lah bang..."*).
+* **Waiting:** after 10 s and again after 25 s at the counter, customers complain
+  (*"Lambat lah bang..."*). If someone else is talking, they wait their turn rather than skip it.
 * The line is always shown as text in their bubble. If a recording exists, it also plays.
   Lines that haven't been recorded yet stay text-only. Turn voices off on the start screen, or
   mute with `M`.

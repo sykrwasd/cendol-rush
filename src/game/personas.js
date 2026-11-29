@@ -124,9 +124,9 @@ export const PERSONA_IDS = Object.keys(PERSONAS);
 
 /**
  * Who actually comes to the stall: the characters whose voices are recorded so far.
- * Add 'afiq', 'farhan' here once their recordings are in.
+ * Add 'afiq' here once his recordings are in.
  */
-export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif'];
+export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif', 'farhan'];
 
 const KINDS = ['order', 'wait', 'happy', 'soso', 'angry'];
 

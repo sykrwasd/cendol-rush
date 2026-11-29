@@ -41,6 +41,14 @@ export function setVoicesEnabled(on) {
   if (!on) stopVoice();
 }
 
+/** A line is talking, or about to (queued with a short delay, e.g. an order after the door chime). */
+const active = (c) => !!c && (c.pending || (!c.audio.ended && !c.audio.paused));
+
+/** Is someone saying (or about to say) a line that outranks one of this priority? */
+export function voiceBusy(priority) {
+  return active(current) && current.priority >= priority;
+}
+
 export function stopVoice() {
   if (current) {
     current.audio.pause();
@@ -56,7 +64,7 @@ export function stopVoice() {
  */
 export function playVoice(file, priority = PRIORITY.order, { muted = false, delay = 0, force = false, onEnd } = {}) {
   if ((!enabled && !force) || muted || !file || !available.has(file)) return null;
-  if (current && !current.audio.ended && !current.audio.paused && current.priority > priority) return null;
+  if (active(current) && current.priority > priority) return null;
   stopVoice();
   const audio = new Audio(`voices/${file}.mp3`);
   audio.volume = 1;
@@ -66,9 +74,13 @@ export function playVoice(file, priority = PRIORITY.order, { muted = false, dela
     audio.addEventListener('ended', finish);
     audio.addEventListener('pause', finish); // also when another line cuts it off
   }
-  current = { audio, priority };
-  const start = () => audio.play().catch(() => {}); // autoplay may be blocked before the first click
-  if (delay) setTimeout(() => current?.audio === audio && start(), delay);
+  const entry = { audio, priority, pending: delay > 0 };
+  current = entry;
+  const start = () => {
+    entry.pending = false;
+    audio.play().catch(() => {}); // autoplay may be blocked before the first click
+  };
+  if (delay) setTimeout(() => current === entry && start(), delay);
   else start();
   return audio;
 }

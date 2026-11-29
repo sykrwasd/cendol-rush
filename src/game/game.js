@@ -7,10 +7,10 @@ import { aggregate, centroid, clamp, dominantTerm } from '../fuzzy/engine.js';
 import { sfx } from './sfx.js';
 import { reactionLine } from './customerLines.js';
 import { personaReaction, personaWaitLine } from './personas.js';
-import { playVoice, stopVoice, PRIORITY } from './voices.js';
+import { playVoice, stopVoice, voiceBusy, PRIORITY } from './voices.js';
 
 /** Seconds at the counter after which a customer complains (once at each). */
-export const WAIT_LINE_AT = [40, 90];
+export const WAIT_LINE_AT = [10, 25];
 
 export const DAY_LENGTH = 180; // seconds (3 minutes)
 export const POUR_RATE = 25; // ml per second while holding
@@ -327,6 +327,8 @@ export class Game {
     for (const c of this.customers.all) {
       if (c.state !== 'atCounter' || !c.persona || c.waitLinesSaid >= WAIT_LINE_AT.length) continue;
       if (this.time - c.arrivedAt < WAIT_LINE_AT[c.waitLinesSaid]) continue;
+      // someone else is talking: wait for them to finish instead of skipping the complaint
+      if (voiceBusy(PRIORITY.wait)) continue;
       c.waitLinesSaid += 1;
       const w = personaWaitLine(c.persona, Math.random, c.lastWaitFile);
       c.lastWaitFile = w.file;
