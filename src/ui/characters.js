@@ -115,7 +115,7 @@ export class CharacterRoster {
       const active = ACTIVE_PERSONAS.includes(c.id);
       c.recorded = recorded;
       c.el.classList.toggle('inactive', !active);
-      c.el.querySelector('.ch-badge').textContent = active ? 'In the game' : 'Coming soon';
+      c.el.querySelector('.ch-badge').textContent = active ? 'In the game' : recorded.length ? 'Not in the game' : 'Coming soon';
       c.el.querySelector('.ch-badge').classList.toggle('soon', !active);
       c.el.querySelector('.ch-count').textContent = recorded.length ? `${recorded.length}/15 lines recorded` : 'Not recorded yet';
       c.button.disabled = !recorded.length;
