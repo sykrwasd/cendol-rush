@@ -141,12 +141,10 @@ export const PERSONAS = {
 export const PERSONA_IDS = Object.keys(PERSONAS);
 
 /**
- * Who comes to the stall.
- * TEMPORARY (afiqah branch): only Afiqah, to try her out on her own. The other six are
- * switched off here; main still has all of them:
- *   ['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan']
+ * Who comes to the stall: all seven on this branch (main has the six without Afiqah).
+ * Remove someone here to take them out of the game.
  */
-export const ACTIVE_PERSONAS = ['afiqah'];
+export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan', 'afiqah'];
 
 const KINDS = ['order', 'wait', 'happy', 'soso', 'angry'];
 
