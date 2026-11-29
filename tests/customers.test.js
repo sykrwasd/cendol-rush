@@ -8,7 +8,10 @@ const present = (m) => [...m.all].map((c) => c.persona);
 describe('who comes to the stall', () => {
   it('never has the same character twice at once', () => {
     const m = new CustomerManager(fakeScene);
-    for (let i = 0; i < ACTIVE_PERSONAS.length; i++) expect(m.spawn()).toBe(true);
+    for (let i = 0; i < ACTIVE_PERSONAS.length; i++) {
+      expect(m.spawn()).toBe(true);
+      m.update(0.01, 0, 0); // like the game: free counter spots are filled from the queue
+    }
     const here = present(m);
     expect(new Set(here).size).toBe(here.length); // all different
     expect(new Set(here)).toEqual(new Set(ACTIVE_PERSONAS)); // everyone is here
