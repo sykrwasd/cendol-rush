@@ -35,7 +35,7 @@ describe('who comes to the stall', () => {
     const counts = {};
     for (let round = 0; round < 200; round++) {
       // keep two people at the stall, letting the earliest leave each time
-      while (m.all.size < 2) {
+      while (m.all.size < Math.min(2, ACTIVE_PERSONAS.length)) {
         m.spawn();
         const c = [...m.all].pop();
         counts[c.persona] = (counts[c.persona] ?? 0) + 1;

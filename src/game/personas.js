@@ -118,14 +118,33 @@ export const PERSONAS = {
     soso: [L('farhan_soso_1', 'Meh. Average.'), L('farhan_soso_2', 'Tak sedap, tak teruk. Neutral.')],
     angry: [L('farhan_angry_1', 'Hancur hati aku bang!'), L('farhan_angry_2', 'Ini pengkhianatan!'), L('farhan_angry_3', 'Aku report kat Google Review!')],
   },
+  afiqah: {
+    name: 'Afiqah', role: 'Foodie', look: { color: 0xf7c6b6, hat: 'tudung', hatColor: 0xd06a8a },
+    about: 'Food reviewer. Rates everything out of ten, describes every taste, always wants the perfect photo.',
+    order: [
+      L('afiqah_order_1', 'Bang, cendol satu! Nak buat review ni.'),
+      L('afiqah_order_2', 'Gula melaka asli kan bang? Lebih sikit tau.', { order: { gula: HIGH } }),
+      L('afiqah_order_3', 'Santan pekat-pekat, baru sedap!', { order: { santan: HIGH } }),
+      L('afiqah_order_4', 'Letak sagu dengan pulut, nak rasa semua.', { order: { include: ['sagu', 'pulut'] } }),
+    ],
+    wait: [L('afiqah_wait_1', 'Lapar dah ni bang...'), L('afiqah_wait_2', 'Bang, perut saya dah berbunyi ni.'), L('afiqah_wait_3', 'Takpe, saya ambil gambar gerai dulu.')],
+    happy: [L('afiqah_happy_1', 'Fuh! Lemak manis dia cukup rasa!'), L('afiqah_happy_2', 'Sepuluh per sepuluh! Nak post ni.'), L('afiqah_happy_3', 'Wah, cendol dia lembut, tak keras!')],
+    soso: [L('afiqah_soso_1', 'Hmm, boleh lah. Enam per sepuluh.'), L('afiqah_soso_2', 'Rasa dia... biasa-biasa je.')],
+    angry: [
+      L('afiqah_angry_1', 'Ais dah cair, gambar pun tak cantik!', { when: 'melted' }),
+      L('afiqah_angry_2', 'Mana topping saya?!', { when: 'missing' }),
+      L('afiqah_angry_3', 'Kena bagi satu bintang ni bang.'),
+    ],
+  },
 };
 
 export const PERSONA_IDS = Object.keys(PERSONAS);
 
 /**
- * Who comes to the stall. All six are recorded; remove someone here to take them out of the game.
+ * Who comes to the stall: all seven on this branch (main has the six without Afiqah).
+ * Remove someone here to take them out of the game.
  */
-export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan'];
+export const ACTIVE_PERSONAS = ['umar', 'azhad', 'thaqif', 'akif', 'afiq', 'farhan', 'afiqah'];
 
 const KINDS = ['order', 'wait', 'happy', 'soso', 'angry'];
 
