@@ -300,3 +300,11 @@ kbd {
 .ch-toggle input:focus-visible + .ch-switch { outline: 3px solid var(--amber); outline-offset: 2px; }
 .ch-toggle-text { color: var(--ink); }
 .ch-card.inactive .ch-toggle-text { color: #8a7660; }
+
+/* sandbox: 3 category buttons under each slider */
+.sb-cats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sb-cat { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 4px 6px; border-radius: 8px; cursor: pointer;
+  font: 13px var(--font); color: var(--c); background: #fff; border: 2px solid color-mix(in srgb, var(--c) 35%, transparent); transition: background .15s, color .15s; }
+.sb-cat small { font-size: 10px; opacity: .8; }
+.sb-cat:hover { border-color: var(--c); }
+.sb-cat.on { background: var(--c); color: #fff; border-color: var(--c); }

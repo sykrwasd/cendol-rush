@@ -3,6 +3,17 @@
  * underneath, so the fuzzy logic can be tested without playing.
  */
 import { FuzzyPanel } from './fuzzyPanel.js';
+import { dominantTerm } from '../fuzzy/engine.js';
+import { TERM_COLORS } from './mfChart.js';
+
+/**
+ * A typical value for a fuzzy term: the peak of a triangle, or the middle of a
+ * trapezoid's flat top (e.g. waitTime short (0,0,30,90) -> 15 s).
+ */
+export function termCentre({ type, params }, step = 1) {
+  const x = type === 'triangle' ? params[1] : (params[1] + params[2]) / 2;
+  return Math.round(x / step) * step;
+}
 
 const PRESETS = [
   { name: 'Test 1 · clearly happy', v: { waitTime: 20, gulaAccuracy: 95, santanAccuracy: 95, iceTemp: 1, condimentMatch: null } },
@@ -63,7 +74,25 @@ export class Sandbox {
         this.values[name] = na.checked ? null : this.lastNumber[name];
         this.refresh();
       });
-      this.inputs[name] = { range, num, na };
+      // one quick button per fuzzy category (short / okay / long ...) that jumps to its centre
+      const cats = document.createElement('div');
+      cats.className = 'sb-cats';
+      const catButtons = {};
+      for (const [term, mf] of Object.entries(v.terms)) {
+        const at = +termCentre(mf, step).toFixed(1);
+        const b = document.createElement('button');
+        b.className = 'sb-cat';
+        b.style.setProperty('--c', TERM_COLORS[term] ?? '#6b3a1e');
+        b.innerHTML = '<b></b><small></small>';
+        b.querySelector('b').textContent = term[0].toUpperCase() + term.slice(1);
+        b.querySelector('small').textContent = `${at}${v.unit === '%' ? '%' : ' ' + v.unit}`;
+        b.title = `Set ${name} to ${at} ${v.unit} (the centre of "${term}")`;
+        b.addEventListener('click', () => set(at)); // also switches an "n/a" input back on
+        cats.appendChild(b);
+        catButtons[term] = b;
+      }
+      row.appendChild(cats);
+      this.inputs[name] = { range, num, na, catButtons, variable: v };
       controls.appendChild(row);
     }
 
@@ -84,13 +113,16 @@ export class Sandbox {
   }
 
   refresh() {
-    for (const [name, { range, num, na }] of Object.entries(this.inputs)) {
+    for (const [name, { range, num, na, catButtons, variable }] of Object.entries(this.inputs)) {
       const off = this.values[name] === null;
       if (!off) this.lastNumber[name] = this.values[name];
       range.value = off ? this.lastNumber[name] : this.values[name];
       num.value = off ? '' : this.values[name];
       range.disabled = num.disabled = off;
       if (na) na.checked = off;
+      // highlight the category the current value belongs to most
+      const current = off ? null : dominantTerm(variable, this.values[name]);
+      for (const [term, b] of Object.entries(catButtons)) b.classList.toggle('on', term === current);
     }
     const trace = this.evaluate(this.values);
     const v = this.values;
